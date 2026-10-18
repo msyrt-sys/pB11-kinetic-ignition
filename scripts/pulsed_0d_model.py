@@ -307,6 +307,16 @@ def main():
     fig2.savefig(out_g, dpi=300, bbox_inches='tight')
     fig2.savefig(out_g.replace('.png', '.pdf'), bbox_inches='tight'); plt.close(fig2)
 
+    # most ion-favorable accounting: all alpha power credited to the ions
+    # (eta_ch = 1), summary only (not plotted)
+    for xs in ('wang', 'TB'):
+        G1 = np.array([[run_pulse(SV[xs], Ti_grid, R_grid, Te_grid, Ti0, args.te_ratio,
+                                  tauE, eta_ch=1.0)['G'] for Ti0 in Ti_axis]
+                       for tauE in tauE_axis])
+        ach = tauE_axis <= TAU_E_ACHIEVABLE
+        summary.append([xs, 1.0, bool(np.any(G1[ach, :] > 1.0)), f'{np.max(G1[ach, :]):.4f}',
+                        f'{np.max(G1):.4f}', 'none' if not np.any(G1 > 1.0) else 'see grid'])
+
     with open(os.path.join(args.out, 'pulsed_Gmap.csv'), 'w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['cross_section', 'eta_ch', 'Ti_init', 'tau_E_s', 'tau_ie_s',

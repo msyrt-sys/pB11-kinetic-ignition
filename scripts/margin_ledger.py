@@ -403,6 +403,48 @@ def task_exchange(out):
        ['model', 'cross_section', 'kappa', 'peak_margin', 'Ti_peak_keV', 'Te_over_Ti'], rows)
 
 
+def task_bands(out):
+    """Energy-band decomposition of the reactivity integrand and of the
+    TB-Wang / NS-Wang differences (fractions of the Wang reactivity)."""
+    print('\n' + '=' * 72)
+    print('5) REACTIVITY BAND DECOMPOSITION (CM energy bands)')
+    print('=' * 72)
+    E = np.linspace(1.0, 9000.0, 180001)
+    sig = {'TB': cs.sigma_TB(E), 'wang': cs.sigma_wang(E), 'NS': cs.sigma_NS(E)}
+    bands = [(0, 300), (300, 500), (500, 800), (800, 1500), (1500, 3000), (3000, 9000)]
+    rows = []
+    for T in (300.0, 600.0):
+        w = {k: E * v * np.exp(-E / T) for k, v in sig.items()}
+        Iw = np.trapezoid(w['wang'], E)
+        tot = {k: np.trapezoid(w[k], E) / Iw - 1.0 for k in ('TB', 'NS')}
+        print(f"  T_i={T:.0f} keV: TB/Wang-1 = {100*tot['TB']:+.2f}%, NS/Wang-1 = {100*tot['NS']:+.2f}%")
+        for a, b in bands:
+            m = (E >= a) & (E < b)
+            share = np.trapezoid(w['wang'][m], E[m]) / Iw
+            dTB = np.trapezoid((w['TB'] - w['wang'])[m], E[m]) / Iw
+            dNS = np.trapezoid((w['NS'] - w['wang'])[m], E[m]) / Iw
+            print(f"    {a:>5}-{b:<5} keV: Wang share {100*share:5.1f}%  TB-Wang {100*dTB:+6.2f}%  "
+                  f"NS-Wang {100*dNS:+6.2f}%")
+            rows.append([T, a, b, f'{share:.5f}', f'{dTB:.5f}', f'{dNS:.5f}'])
+    _w(os.path.join(out, 'ledger_reactivity_bands.csv'),
+       ['Ti_keV', 'E_lo_keV', 'E_hi_keV', 'wang_share', 'TB_minus_wang', 'NS_minus_wang'], rows)
+
+
+def task_crosscheck(out):
+    """Configuration of validation/p11b_independent_validation.py (Rider brems,
+    Braginskii exchange without R, NRL lnL, no alpha->e, f_B=0.15, Y=8.68 MeV)."""
+    print('\n' + '=' * 72)
+    print('6) CROSS-CHECK CONFIGURATION for validation/ (compare p11b_results.json)')
+    print('=' * 72)
+    rows = []
+    for xs in ('TB', 'wang', 'NS'):
+        p = peak(dict(WANG, lnL='nrl', f_B=0.15, Y_keV=8680.0, xs=xs))
+        print(f"  {xs:<5}: peak {p['peak']:.4f} at Ti={p['Ti']:.1f} keV, Te={p['Te']:.2f} keV")
+        rows.append([xs, f"{p['peak']:.5f}", f"{p['Ti']:.2f}", f"{p['Te']:.3f}"])
+    _w(os.path.join(out, 'ledger_validation_crosscheck.csv'),
+       ['cross_section', 'peak_margin', 'Ti_peak_keV', 'Te_keV'], rows)
+
+
 def task_figure(out):
     """Fig.: (a) peak thermal margins, (b) Shapley ledger, (c) exchange-strength scan."""
     import matplotlib
@@ -512,7 +554,8 @@ def task_figure(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--task', default='all',
-                    choices=['all', 'reproduce', 'ledger', 'corrected', 'exchange', 'figure'])
+                    choices=['all', 'reproduce', 'ledger', 'corrected', 'exchange', 'bands',
+                             'crosscheck', 'figure'])
     ap.add_argument('--out', default=os.path.normpath(os.path.join(_THIS, '..', 'figures')))
     a = ap.parse_args()
     if a.task in ('all', 'reproduce'):
@@ -523,6 +566,10 @@ def main():
         task_corrected(a.out)
     if a.task in ('all', 'exchange'):
         task_exchange(a.out)
+    if a.task in ('all', 'bands'):
+        task_bands(a.out)
+    if a.task in ('all', 'crosscheck'):
+        task_crosscheck(a.out)
     if a.task in ('all', 'figure'):
         task_figure(a.out)
 

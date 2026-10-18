@@ -29,10 +29,11 @@ FIGDIR = os.path.join(ROOT, 'figures')
 
 FIG_MAP = {
     '1': ['cross_section_comparison.png'],
-    '2': ['sensitivity_2d.png'],
-    '3': ['montecarlo_hist.png'],
-    '4': ['pulsed_timeseries.png', 'pulsed_Gmap.png'],
-    '5': ['radial_profiles.png', 'radial_Pnet_maps.png'],
+    '2': ['margin_ledger.png'],
+    '3': ['sensitivity_2d.png'],
+    '4': ['montecarlo_hist.png', 'sobol_indices.png'],
+    '5': ['pulsed_timeseries.png', 'pulsed_Gmap.png'],
+    '6': ['radial_profiles.png', 'radial_Pnet_maps.png'],
 }
 
 BODY_FONT = 'Times New Roman'
