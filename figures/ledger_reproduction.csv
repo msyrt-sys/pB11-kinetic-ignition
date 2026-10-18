@@ -1,0 +1,10 @@
+model,lnL_or_note,peak_margin,Ti_peak_keV,Te_over_Ti,window_or_fB
+wang_eqs,8.0,1.1354,417.8,0.314,232.6
+wang_eqs,10.0,1.0576,397.7,0.347,267.4
+wang_eqs,12.0,0.9985,383.5,0.375,
+wang_eqs,15.0,0.9316,368.0,0.411,
+wang_eqs,17.0,0.8964,360.0,0.431,
+wang_eqs,20.0,0.8534,350.0,0.459,
+wang_eqs,NRL,0.8585,346.9,0.458,
+repo_v2.2,"ei_norm=0.5,lnL=17",1.0155,372.6,0.380,f_B=0.1296
+wang_fig9_fit,ei_norm*lnL=8.462,,,,rms=0.1575

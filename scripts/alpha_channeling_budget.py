@@ -88,8 +88,8 @@ SCENARIOS = {
     'nominal':     dict(f_tail=0.30, eta_drive=0.50),
     'pessimistic': dict(f_tail=0.15, eta_drive=0.30),
 }
-TAU_SC = 0.40           # representative self-consistent Te/Ti (band 0.34-0.52)
-TAU_BAND = (0.34, 0.52)
+TAU_SC = 0.49           # representative self-consistent Te/Ti near the thermal optimum (band 0.375-0.657)
+TAU_BAND = (0.375, 0.657)
 ETA_DEFENSIBLE = 0.5    # idealized-theory upper bound for eta_ch
 
 

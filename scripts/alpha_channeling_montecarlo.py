@@ -72,7 +72,6 @@ from scipy.stats import qmc           # noqa: E402
 keV_to_erg = cs.keV_to_erg
 barn_cm2 = cs.barn_cm2
 Q_erg = cs.Q_pB11_keV * keV_to_erg
-LNL = 17.0
 E_CM_PEAK = 600.0
 E_TAIL_LAB = E_CM_PEAK * (m_p_g + m_B_g) / m_B_g          # keV (lab)
 E_TAIL_LAB_ERG = E_TAIL_LAB * keV_to_erg
@@ -85,13 +84,14 @@ SYM = {'eta_ch': '$\\eta_\\mathrm{ch}$', 'r_ash': '$n_\\alpha/n_e$',
 _M_E_KG, _M_A_KG = 9.1093837015e-31, 6.6446573357e-27
 _E_C, _EPS0 = 1.602176634e-19, 8.8541878128e-12
 _TAU_PREF = (3 * np.sqrt(2 * np.pi) / (16 * np.pi)) * _M_A_KG * (4 * np.pi * _EPS0)**2 \
-    / (np.sqrt(_M_E_KG) * (2**2) * _E_C**4 * LNL)
+    / (np.sqrt(_M_E_KG) * (2**2) * _E_C**4)          # divided by lnLambda below
 
 
 def tau_s_vec(n_e_cm3, Te_keV):
-    """Vectorized slowing-down time (s); proton tail == alpha (same A/Z^2)."""
+    """Vectorized slowing-down time (s); proton tail == alpha (same A/Z^2).
+    NRL e-i Coulomb logarithm evaluated per sample."""
     T_e_J = Te_keV * 1e3 * _E_C
-    return _TAU_PREF * T_e_J**1.5 / (n_e_cm3 * 1e6)
+    return _TAU_PREF * T_e_J**1.5 / (n_e_cm3 * 1e6 * pb.coulomb_log_ei(n_e_cm3, Te_keV))
 
 
 def build_interpolators():
@@ -144,6 +144,55 @@ def brems(n_e, Te, Z_eff):
     return P_cl * (f_ei + f_ee)
 
 
+LEVER_NAMES = ['Ti', 'tau', 'f_B', 'r_ash', 'eta_ch', 'f_tail', 'eta_drive',
+               'f_imp', 'xi_sync']
+LEVER_LO = np.array([150., 0.30, 0.05, 0.001, 0.0, 0.10, 0.30, 0.0, 0.0])
+LEVER_HI = np.array([600., 1.00, 0.30, 0.05, 0.5, 0.60, 0.80, 0.02, 0.30])
+
+
+def budget_ratios(X, xs, Zimp, interp):
+    """Four-term budget P_net/P_brems for both P_relax variants, vectorized over
+    the rows of X = [Ti, tau, f_B, r_ash, eta_ch, f_tail, eta_drive, f_imp, xi].
+    Returns {'i': ratio_no_double_count, 'ii': ratio_strict_Rider}."""
+    Ti_grid, SV, Te_grid, R_grid, SIG600 = interp
+    Ti, tau, f_B, r_ash, eta_ch, f_tail, eta_drive, f_imp, xi = np.atleast_2d(X).T
+    Te = tau * Ti
+    n_i = 1e14
+    n_p = (1 - f_B) * n_i
+    n_B = f_B * n_i
+    n_e0 = n_p + Z_B * n_B
+    n_alpha = r_ash * n_e0
+    R = np.interp(Te, Te_grid, R_grid)
+    frac_e = pb.alpha_power_to_electrons_fraction(Te, n_e0, n_p, n_B)   # Stix partition
+
+    sv = np.interp(Ti, Ti_grid, SV[xs])
+    P_fus_th = n_p * n_B * sv * Q_erg / 1e7
+    P_ch = eta_ch * P_fus_th
+    P_drive = (1.0 / eta_drive - 1.0) * P_ch
+    P_relax_tail = f_tail * P_ch
+    P_alpha_e = (1 - eta_ch) * P_fus_th * frac_e
+    n_e = (n_p + Z_B * n_B + 2 * n_alpha) / (1 - f_imp)
+    Zeff = (n_p + n_B * Z_B**2 + n_alpha * 4 + f_imp * n_e * Zimp) / n_e
+    tau_s = tau_s_vec(n_e, Te)
+    n_tail = (f_tail * P_ch * 1e7) * tau_s / E_TAIL_LAB_ERG
+    dP_fus = (n_tail * n_B * SIG600[xs] * V_TAIL) * Q_erg / 1e7
+    P_fus = P_fus_th + dP_fus
+    P_brems = brems(n_e, Te, Zeff)
+    P_sync = xi * P_brems
+    # collision e-i transfer (vectorized pb.ei_exchange_rate_per_keV:
+    # Braginskii/NRL rate, NRL lnLambda, relativistic R)
+    lnL = pb.coulomb_log_ei(n_e, Te)
+    base = (4 * np.sqrt(2 * np.pi) / 3) * n_e * e_esu**4 * lnL \
+        / (m_e_g**0.5 * (Te * keV_to_erg)**1.5)
+    nu_pe = (m_e_g / m_p_g) * base * 1**2
+    nu_Be = (m_e_g / m_B_g) * base * Z_B**2
+    P_ie = (3.0 * n_p * nu_pe * (Ti - Te) * keV_to_erg * R
+            + 3.0 * n_B * nu_Be * (Ti - Te) * keV_to_erg * R) / 1e7
+    relax_i = np.maximum(0.0, P_alpha_e + P_ie - P_brems)
+    common = P_fus - P_brems - P_sync - P_drive - P_relax_tail
+    return {'i': (common - relax_i) / P_brems, 'ii': (common - P_ie) / P_brems}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -156,56 +205,20 @@ def main():
 
     Ti_grid, SV, Te_grid, R_grid, SIG600 = build_interpolators()
 
-    # lever bounds
-    lo = np.array([150., 0.30, 0.05, 0.001, 0.0, 0.10, 0.30, 0.0, 0.0])
-    hi = np.array([600., 1.00, 0.30, 0.05, 0.5, 0.60, 0.80, 0.02, 0.30])
-    names = ['Ti', 'tau', 'f_B', 'r_ash', 'eta_ch', 'f_tail', 'eta_drive',
-             'f_imp', 'xi_sync']
+    # lever bounds (Table 4)
+    lo, hi, names = LEVER_LO, LEVER_HI, LEVER_NAMES
+
+    interp = (Ti_grid, SV, Te_grid, R_grid, SIG600)
 
     def run_scan(m):
         sob = qmc.Sobol(d=9, scramble=True, seed=args.seed)
         u = sob.random_base2(m)                     # (2^m, 9) in [0,1)
         X = lo + u * (hi - lo)
-        Ti, tau, f_B, r_ash, eta_ch, f_tail, eta_drive, f_imp, xi = X.T
-        Te = tau * Ti
-        n_i = 1e14
-        n_p = (1 - f_B) * n_i
-        n_B = f_B * n_i
-        n_e0 = n_p + Z_B * n_B
-        n_alpha = r_ash * n_e0
-        R = np.interp(Te, Te_grid, R_grid)
-        frac_e = np.minimum(0.15 * (150.0 / np.maximum(Te, 50.0))**0.5, 0.5)
-
         results = {}
         for xs in ('wang', 'TB'):
-            sv = np.interp(Ti, Ti_grid, SV[xs])
-            P_fus_th = n_p * n_B * sv * Q_erg / 1e7
-            P_ch = eta_ch * P_fus_th
-            P_drive = (1.0 / eta_drive - 1.0) * P_ch
-            P_relax_tail = f_tail * P_ch
-            P_alpha_e = (1 - eta_ch) * P_fus_th * frac_e
             for Zimp in (6, 26):
-                n_e = (n_p + Z_B * n_B + 2 * n_alpha) / (1 - f_imp)
-                Zeff = (n_p + n_B * Z_B**2 + n_alpha * 4 + f_imp * n_e * Zimp) / n_e
-                tau_s = tau_s_vec(n_e, Te)
-                n_tail = (f_tail * P_ch * 1e7) * tau_s / E_TAIL_LAB_ERG
-                dP_fus = (n_tail * n_B * SIG600[xs] * V_TAIL) * Q_erg / 1e7
-                P_fus = P_fus_th + dP_fus
-                P_brems = brems(n_e, Te, Zeff)
-                P_sync = xi * P_brems
-                # collision e-i transfer (vectorized P_ion_electron_transfer)
-                base = (4 * np.sqrt(2 * np.pi) / 3) * n_e * e_esu**4 * LNL \
-                    / (m_e_g**0.5 * (Te * keV_to_erg)**1.5)
-                nu_pe = (m_e_g / m_p_g) * base * 1**2
-                nu_Be = (m_e_g / m_B_g) * base * Z_B**2
-                P_ie = (1.5 * n_p * nu_pe * (Ti - Te) * keV_to_erg * R
-                        + 1.5 * n_B * nu_Be * (Ti - Te) * keV_to_erg * R) / 1e7
-                relax_i = np.maximum(0.0, P_alpha_e + P_ie - P_brems)
-                common = P_fus - P_brems - P_sync - P_drive - P_relax_tail
-                net_i = common - relax_i
-                net_ii = common - P_ie
-                for vi, net in (('i', net_i), ('ii', net_ii)):
-                    results[(xs, Zimp, vi)] = net / P_brems
+                for vi, ratio in budget_ratios(X, xs, Zimp, interp).items():
+                    results[(xs, Zimp, vi)] = ratio
         return X, results
 
     m = args.log2_samples
@@ -222,7 +235,7 @@ def main():
     N = X.shape[0]
 
     # demonstrated-physics box (vs theoretical ceiling)
-    DEMO = dict(eta_ch=lambda v: v <= 0.20, tau=lambda v: v >= 0.40,
+    DEMO = dict(eta_ch=lambda v: v <= 0.20, tau=lambda v: v >= 0.50,   # >= self-consistent (~0.51)
                 r_ash=lambda v: v >= 0.01)
 
     # ---- summary ----
@@ -334,7 +347,7 @@ def main():
 
     print("-" * 88)
     print(f"[OK] {out1}\n[OK] {out2}\n[OK] {sum_csv}")
-    print("DEMO box = eta_ch<=0.20 AND tau>=0.40 AND r_ash>=0.01 "
+    print("DEMO box = eta_ch<=0.20 AND tau>=0.50 AND r_ash>=0.01 "
           "(demonstrated, not theoretical-ceiling)")
 
 

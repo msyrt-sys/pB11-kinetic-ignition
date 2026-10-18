@@ -1,0 +1,8 @@
+step,peak_margin,dln_peak,percent
+start,0.8585,,
+bremsstrahlung formula (Rider -> NRL x Svensson),,-0.03496,-3.436
+relativistic e-i enhancement R(x),,-0.02841,-2.801
+alpha heating of electrons (none -> Stix),,-0.02022,-2.002
+energy per reaction (8.700 -> 8.681 MeV),,-0.00216,-0.216
+fuel mix (f_B = 1/6 -> optimum),,0.02172,2.196
+end,0.8052,,

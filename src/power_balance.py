@@ -227,41 +227,59 @@ def relativistic_R_factor(T_e_keV):
     return R
 
 
-def P_ion_electron_transfer(n_p, n_B, T_p, T_B, T_e, lnLambda=17.0):
-    """Ion-to-electron energy transfer power (Putvinski Eq. 9).
+def coulomb_log_ei(n_e_cm3, T_e_keV):
+    """Electron-ion Coulomb logarithm, NRL Plasma Formulary (T_e > 10 Z² eV):
 
-    P_{i,e} = Σ_i (3/2) · ν_{ie} · n_i · (T_i - T_e) · R(x)
+        lnΛ_ei = 24 - ln( n_e^(1/2) / T_e[eV] )      (n_e in cm⁻³)
 
-    where ν_{ie} is the classical collision frequency:
-    ν_{ie}^cl = 4.8e-9 · Z_i² · λ_{ie} · n_e / (m_i · T_e^(3/2))   (NRL form)
+    ≈ 19.7 at n_e = 1.6e14 cm⁻³, T_e = 160 keV. Vectorized.
+    """
+    return 24.0 - np.log(np.sqrt(n_e_cm3) / (np.asarray(T_e_keV) * 1000.0))
 
-    Returns: W/cm³
+
+def ei_exchange_rate_per_keV(n_p, n_B, n_e, T_e_keV, lnLambda=None):
+    """Electron-ion energy-exchange coefficient K (W cm⁻³ keV⁻¹), so that the
+    power into electrons is P_ie = K · (T_i - T_e).
+
+    Braginskii / NRL energy equilibration (equivalently Ochs et al. 2022,
+    Eq. A6), summed over p and B, times Putvinski's relativistic factor R(x):
+
+        P_ie = Σ_i 3 (m_e/m_i) (n_e/τ_ei) (T_i - T_e) · R(x),
+        1/τ_ei = 4√(2π) n_i Z_i² e⁴ lnΛ / (3 m_e^(1/2) T_e^(3/2)).
+
+    NOTE: releases up to v2.2 implemented (3/2) n_i ν with ν = (m_e/m_i)/τ_ei,
+    i.e. one half of this rate. Corrected here (v3.0).
+
+    lnLambda=None uses the NRL e-i Coulomb logarithm at (n_e, T_e). Vectorized
+    in T_e and densities.
+    """
+    T_e_keV = np.asarray(T_e_keV, dtype=float)
+    if lnLambda is None:
+        lnLambda = coulomb_log_ei(n_e, T_e_keV)
+    inv_tau_unit = (4 * np.sqrt(2 * np.pi) / 3) * e_esu**4 * lnLambda \
+        / (m_e_g**0.5 * (T_e_keV * keV_to_erg)**1.5)          # per unit n_i Z²
+    K_erg = 3.0 * n_e * inv_tau_unit * ((m_e_g / m_p_g) * n_p * Z_p**2
+                                        + (m_e_g / m_B_g) * n_B * Z_B**2)
+    if T_e_keV.ndim == 0:
+        R = relativistic_R_factor(float(T_e_keV))
+    else:
+        R = np.array([relativistic_R_factor(float(t)) for t in T_e_keV.ravel()]
+                     ).reshape(T_e_keV.shape)
+    return K_erg * keV_to_erg * R / 1e7
+
+
+def P_ion_electron_transfer(n_p, n_B, T_p, T_B, T_e, lnLambda=None):
+    """Ion-to-electron energy transfer power (W/cm³), Braginskii/NRL rate with
+    Putvinski's relativistic factor (see ei_exchange_rate_per_keV).
+
+    Protons and boron may have different temperatures:
+        P_ie = K_p (T_p - T_e) + K_B (T_B - T_e).
+    lnLambda=None → NRL e-i Coulomb logarithm.
     """
     n_e = n_p + Z_B * n_B
-
-    # Classical collision frequency (NRL Plasma Formulary)
-    # ν_{ie} = 1/τ_ε is the Spitzer energy equilibration time
-    # NRL p.31:
-    # ν_ε^{ie} = (m_e/m_i) · (4√(2π)/3) · (n_e e⁴ ln Λ)/(m_e^(1/2) T_e^(3/2)) · Z_i²
-
-    # Proton contribution
-    nu_pe = (m_e_g/m_p_g) * (4*np.sqrt(2*np.pi)/3) * \
-            (n_e * e_esu**4 * lnLambda) / (m_e_g**0.5 * (T_e * keV_to_erg)**1.5) * Z_p**2
-
-    # Boron contribution
-    nu_Be = (m_e_g/m_B_g) * (4*np.sqrt(2*np.pi)/3) * \
-            (n_e * e_esu**4 * lnLambda) / (m_e_g**0.5 * (T_e * keV_to_erg)**1.5) * Z_B**2
-
-    # Relativistic correction
-    R = relativistic_R_factor(T_e)
-
-    # Power transfer (proton + boron)
-    # (3/2) n_i ν_ie · (T_i - T_e), in erg
-    P_pe = 1.5 * n_p * nu_pe * (T_p - T_e) * keV_to_erg * R   # erg/s/cm³
-    P_Be = 1.5 * n_B * nu_Be * (T_B - T_e) * keV_to_erg * R   # erg/s/cm³
-
-    P_total_erg = P_pe + P_Be
-    return P_total_erg / 1e7  # W/cm³
+    K_p = ei_exchange_rate_per_keV(n_p, 0.0, n_e, T_e, lnLambda)
+    K_B = ei_exchange_rate_per_keV(0.0, n_B, n_e, T_e, lnLambda)
+    return K_p * (T_p - T_e) + K_B * (T_B - T_e)
 
 
 # ============================================================
@@ -377,7 +395,7 @@ def P_brem_with_ash(n_p_cm3, n_B_cm3, n_alpha_cm3, T_e_keV):
 
 
 def ignition_check_with_ash(n_p, n_B, n_alpha, T_i_keV, T_e_keV=None,
-                              alpha_channeling_eff=0.0, lnLambda=17.0):
+                              alpha_channeling_eff=0.0, lnLambda=None):
     """Ignition check including ash poisoning and α-channeling (Ochs §V Fig. 8).
 
     Three scenarios (Ochs Fig. 8):
@@ -469,33 +487,43 @@ def P_alpha_total(n_p_cm3, n_B_cm3, T_i_keV):
     return P_erg / 1e7
 
 
-def alpha_power_to_electrons_fraction(T_e_keV, n_e, n_p, n_B, lnLambda=17.0):
-    """Fraction of α power deposited into electrons (approximate).
+E_ALPHA_MEAN_KEV = Q_pB11_keV / 3.0      # mean alpha birth energy, 2.894 MeV
+A_P, A_B11, A_ALPHA = 1.00728, 11.00930, 4.00151
 
-    Slowing-down α particles transfer their energy mostly to electrons at
-    high v and to ions at low v. In typical p-B11 plasmas with T_e ≈ 150 keV,
-    the electron fraction is around ~10% (Putvinski 2019).
 
-    This is a simple empirical formula; an exact result requires integration
-    of the full α distribution.
+def _stix_ion_integral(x):
+    """∫₀^x du / (1 + u^(3/2)), closed form via u = s² (vectorized)."""
+    s = np.sqrt(np.asarray(x, dtype=float))
+    F = lambda s: (-(2.0 / 3.0) * np.log1p(s) + np.log(s * s - s + 1.0) / 3.0
+                   + (2.0 / np.sqrt(3.0)) * np.arctan((2.0 * s - 1.0) / np.sqrt(3.0)))
+    return F(s) - F(0.0)
 
-    Returns: 0 ≤ frac ≤ 1
+
+def alpha_power_to_electrons_fraction(T_e_keV, n_e, n_p, n_B, lnLambda=None):
+    """Fraction of alpha birth energy deposited in electrons — classical
+    slowing-down partition (Stix 1972) for an alpha of mean birth energy
+    E0 = Q/3 = 2.894 MeV:
+
+        E_c = 14.8 A_α T_e [Σ_j n_j Z_j² / (n_e A_j)]^(2/3)
+        f_ion = (E_c/E0) ∫₀^{E0/E_c} du/(1+u^{3/2}),   f_e = 1 - f_ion.
+
+    ≈ 0.075 at T_e = 165 keV for f_B ≈ 0.13. (Releases up to v2.2 used the
+    empirical fit 0.15·√(150/T_e), which gives 0.14 there.) Vectorized.
+    lnLambda is accepted for signature compatibility and unused.
     """
-    # Roughly linear scaling: electron fraction decreases as T_e grows.
-    # T_e = 150 keV → ~10%
-    # T_e = 50 keV  → ~30%
-    # T_e = 300 keV → ~5%
-
-    # Simple fit inspired by Putvinski Fig. B1
-    frac_e = 0.15 * (150.0 / max(T_e_keV, 50.0))**0.5
-    return min(frac_e, 0.5)
+    T_e_keV = np.asarray(T_e_keV, dtype=float)
+    s = (n_p * Z_p**2 / A_P + n_B * Z_B**2 / A_B11) / n_e
+    E_c = 14.8 * A_ALPHA * T_e_keV * s ** (2.0 / 3.0)
+    x = E_ALPHA_MEAN_KEV / E_c
+    f_e = 1.0 - _stix_ion_integral(x) / x
+    return f_e if f_e.ndim else float(f_e)
 
 
 # ============================================================
 # 5. SELF-CONSISTENT T_e SOLVER
 # ============================================================
 
-def find_self_consistent_Te(n_p, n_B, T_i_keV, lnLambda=17.0,
+def find_self_consistent_Te(n_p, n_B, T_i_keV, lnLambda=None,
                               T_e_min=20.0, T_e_max=500.0):
     """Putvinski Eq. 8: P_α,e + P_i,e = P_Brem.
 
@@ -537,7 +565,7 @@ def find_self_consistent_Te(n_p, n_B, T_i_keV, lnLambda=17.0,
 
     # Should be positive at T_e_min (P_alpha+P_ie > P_brem) and negative at T_e_max
     try:
-        T_e_solution = brentq(power_residual, T_e_min, T_e_max, xtol=0.5)
+        T_e_solution = brentq(power_residual, T_e_min, T_e_max, xtol=1e-3)
     except ValueError:
         # Fallback: T_e/T_i = 0.5 (Putvinski)
         T_e_solution = T_i_keV * 0.5
@@ -549,7 +577,7 @@ def find_self_consistent_Te(n_p, n_B, T_i_keV, lnLambda=17.0,
 # 6. IGNITION CRITERION and τ_E*
 # ============================================================
 
-def ignition_check(n_p, n_B, T_i_keV, T_e_keV=None, lnLambda=17.0):
+def ignition_check(n_p, n_B, T_i_keV, T_e_keV=None, lnLambda=None):
     """Ignition criterion: is P_F > P_Brem?
 
     If T_e_keV is not given, computed self-consistently.

@@ -72,7 +72,7 @@ from scipy.integrate import solve_ivp  # noqa: E402
 keV_to_erg = cs.keV_to_erg
 Q_erg = cs.Q_pB11_keV * keV_to_erg
 DISP = {'wang': 'Wang', 'TB': 'TB'}  # publication display names
-LNL = 17.0
+LNL = None   # NRL e-i Coulomb logarithm evaluated at each state (pb.coulomb_log_ei)
 N_I = 1e14
 TAU_E_ACHIEVABLE = 1.0      # s, generous magnetic-confinement reference at 1e14
 TAU_E_BAND = (0.1, 1.0)     # s
@@ -114,7 +114,7 @@ def build_interpolators():
 
 def make_rhs(sv_x, Ti_grid, R_grid, Te_grid, tau_E, tau_ash, eta_ch):
     cgi = 1.5 * keV_to_erg
-    base_pref = (4 * np.sqrt(2 * np.pi) / 3) * e_esu**4 * LNL / (m_e_g**0.5)
+    base_pref = (4 * np.sqrt(2 * np.pi) / 3) * e_esu**4 / (m_e_g**0.5)   # x lnLambda
 
     def rhs(t, y):
         U_i, U_e, n_p, n_B, n_a, _Ef, _Eb, _Et = y
@@ -127,15 +127,16 @@ def make_rhs(sv_x, Ti_grid, R_grid, Te_grid, tau_E, tau_ash, eta_ch):
         sv = np.interp(Ti, Ti_grid, sv_x)
         R = n_p * n_B * sv
         P_fus = R * Q_erg
-        frac_e = min(0.15 * (150.0 / max(Te, 50.0))**0.5, 0.5)
+        frac_e = pb.alpha_power_to_electrons_fraction(Te, n_e, n_p, n_B)   # Stix
         # channeling: move eta_ch of the electron-share to ions (no drive cost)
         P_ae = (1 - eta_ch) * frac_e * P_fus
         P_ai = P_fus - P_ae
         Rr = np.interp(Te, Te_grid, R_grid)
-        base = base_pref * n_e / (Te * keV_to_erg)**1.5
+        # Braginskii/NRL e-i exchange (pb.ei_exchange_rate_per_keV), NRL lnLambda
+        base = base_pref * pb.coulomb_log_ei(n_e, Te) * n_e / (Te * keV_to_erg)**1.5
         nu_pe = (m_e_g / m_p_g) * base
         nu_Be = (m_e_g / m_B_g) * base * Z_B**2
-        P_ie = (1.5 * n_p * nu_pe + 1.5 * n_B * nu_Be) * (Ti - Te) * keV_to_erg * Rr
+        P_ie = (3.0 * n_p * nu_pe + 3.0 * n_B * nu_Be) * (Ti - Te) * keV_to_erg * Rr
         Zeff = (n_p + n_B * Z_B**2 + n_a * 4) / n_e
         Pcl = 5.34e-31 * n_e**2 * Zeff * np.sqrt(Te)
         x = Te / E_rest_keV
@@ -165,12 +166,8 @@ def run_pulse(sv_x, Ti_grid, R_grid, Te_grid, Ti_init, Te_ratio, tau_E,
     U_e0 = 1.5 * n_e0 * Te_init * keV_to_erg
     E_spark = U_i0 + U_e0
     # e-i equilibration time scale at the initial state
-    base = (4 * np.sqrt(2 * np.pi) / 3) * e_esu**4 * LNL / (m_e_g**0.5) \
-        * n_e0 / (Te_init * keV_to_erg)**1.5
-    Rr = pb.relativistic_R_factor(Te_init)
-    P_ie0 = (1.5 * n_p0 * (m_e_g / m_p_g) * base
-             + 1.5 * n_B0 * (m_e_g / m_B_g) * base * Z_B**2) \
-        * (Ti_init - Te_init) * keV_to_erg * Rr
+    P_ie0 = pb.ei_exchange_rate_per_keV(n_p0, n_B0, n_e0, Te_init) \
+        * (Ti_init - Te_init) * 1e7                    # W/cm3 -> erg/s/cm3
     tau_ie = U_i0 / P_ie0 if P_ie0 > 0 else np.inf
 
     rhs = make_rhs(sv_x, Ti_grid, R_grid, Te_grid, tau_E, tau_ash, eta_ch)

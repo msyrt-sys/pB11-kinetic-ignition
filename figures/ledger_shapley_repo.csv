@@ -1,0 +1,6 @@
+step,peak_margin,dln_peak,percent
+start,1.0155,,
+e-i exchange normalization (half -> Braginskii),,-0.20919,-18.876
+Coulomb logarithm (17 -> NRL),,-0.04287,-4.197
+alpha heating of electrons (empirical -> Stix),,0.02006,2.026
+end,0.8052,,

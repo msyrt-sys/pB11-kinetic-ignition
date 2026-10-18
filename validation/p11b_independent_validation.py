@@ -243,16 +243,29 @@ def fusion_w_m3(ti_kev: float, model: str, f_b: float = 0.15, multiplier: float 
     return f["fp_e"] * f["fb_e"] * reactivity_m3_s(ti_kev, model) * Y_FUS_J * multiplier
 
 
+N_I_REF_M3 = 1.0e20   # reference ion density (1e14 cm^-3) for the Coulomb logarithm
+
+
+def coulomb_log_ei(te_kev, n_e_m3):
+    """NRL e-i Coulomb logarithm, 24 - ln(sqrt(n_e[cm^-3]) / T_e[eV])."""
+    return 24.0 - np.log(np.sqrt(np.asarray(n_e_m3) * 1e-6) / (np.asarray(te_kev) * 1e3))
+
+
 def ion_electron_exchange_w_m3(
     ti_kev: float,
     te_kev: float,
     f_b: float = 0.15,
-    ln_lambda: float = 12.0,
+    ln_lambda: float | None = None,
     density_scale: float = 1.0,
+    n_e_m3: float | None = None,
 ) -> float:
     # Maxwellian electron-ion energy exchange, summed over p and B.
     # This returns P_ie / n_e^2 in W m^3; density_scale is kept for
     # impurity/alpha bookkeeping where the sum of ion fractions changes.
+    # ln_lambda=None: NRL value at n_e (default: n_i = 1e20 m^-3).
+    if ln_lambda is None:
+        n_e = n_e_m3 if n_e_m3 is not None else N_I_REF_M3 * (1.0 + 4.0 * f_b)
+        ln_lambda = float(coulomb_log_ei(te_kev, n_e))
     f = fractions_from_boron_ion_fraction(f_b)
     ions = [
         (f["fp_e"] * density_scale, 1.0, M_P),
@@ -285,9 +298,11 @@ def ion_electron_exchange_w_m3_vec(
     ti_kev: np.ndarray,
     te_kev: np.ndarray,
     f_b: np.ndarray,
-    ln_lambda: float = 12.0,
+    ln_lambda: float | None = None,
 ) -> np.ndarray:
     denom = 1.0 + 4.0 * f_b
+    if ln_lambda is None:
+        ln_lambda = coulomb_log_ei(te_kev, N_I_REF_M3 * denom)
     fp_e = (1.0 - f_b) / denom
     fb_e = f_b / denom
     te_j = te_kev * KEV_J
@@ -315,7 +330,7 @@ def ion_electron_exchange_w_m3_vec(
 def self_consistent_te(
     ti_kev: float,
     f_b: float = 0.15,
-    ln_lambda: float = 12.0,
+    ln_lambda: float | None = None,
     z_eff_extra: float = 0.0,
 ) -> float:
     z_eff = fractions_from_boron_ion_fraction(f_b)["z_eff"] + z_eff_extra
@@ -336,7 +351,7 @@ def thermal_ratio(
     ti_kev: float,
     model: str,
     f_b: float = 0.15,
-    ln_lambda: float = 12.0,
+    ln_lambda: float | None = None,
 ) -> tuple[float, float]:
     te = self_consistent_te(ti_kev, f_b, ln_lambda)
     z_eff = fractions_from_boron_ion_fraction(f_b)["z_eff"]
@@ -419,7 +434,7 @@ def pulsed_zero_d(
     t_end_s: float = 4e-3,
     e_spark_factor: float = 1.0,
     alpha_heat_fraction: float = 0.0,
-    ln_lambda: float = 12.0,
+    ln_lambda: float | None = None,
 ) -> dict[str, float]:
     f = fractions_from_boron_ion_fraction(f_b)
     n_i_over_ne = 1.0 / f["zbar"]
@@ -436,7 +451,7 @@ def pulsed_zero_d(
         re = float(np.interp(ti, grid_t, grid_re))
         p_fus = n_e**2 * f["fp_e"] * f["fb_e"] * re * Y_FUS_J
         p_b = n_e**2 * brem_w_m3(te, f["z_eff"])
-        p_ie = n_e**2 * ion_electron_exchange_w_m3(ti, te, f_b, ln_lambda)
+        p_ie = n_e**2 * ion_electron_exchange_w_m3(ti, te, f_b, ln_lambda, n_e_m3=n_e)
         e_i = cv_i * ti
         e_e = cv_e * te
         p_transport_i = e_i / tau_e_s
