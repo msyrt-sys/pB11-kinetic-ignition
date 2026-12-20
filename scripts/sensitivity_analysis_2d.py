@@ -9,9 +9,11 @@ fusion/bremsstrahlung ratio P_F/P_B over the two dominant modeling uncertainties
   x-axis : n_alpha/n_e  in [0.01, 0.10]
            (steady-state alpha-ash density; absorbs the tau_s ash-confinement
             uncertainty. Ochs active-removal ~0.01 ; Putvinski Fig.B1 ~0.10.)
-  y-axis : Belloni F-factor scale in [0.5x, 2x] of nominal
-           (the factor-2 uncertainty of the R-matrix elastic alpha-p cross
-            section vs SigmaCalc 2.0, flagged by referee #2.4.)
+  y-axis : scale of the alpha-p nuclear elastic factor F in [0.5x, 2x] of nominal
+           (F from the phenomenological phase-shift parameterization, default,
+            or from SigmaCalc 2.0 with PB11_F_SOURCE=sigmacalc).
+  metric : --metric shape (default) compares with a Maxwellian of the same mean
+           energy; --metric apparent with the Maxwellian at T_i.
 
 for BOTH the Tentori-Belloni 2023 ('TB') and Wang 2026 ('wang') fusion cross
 sections (selected via cross_sections.CROSS_SECTION).
@@ -87,14 +89,20 @@ als.belloni_2021_factor = _scaled_belloni
 # ------------------------------------------------------------------
 # Core kernels
 # ------------------------------------------------------------------
+# Which enhancement enters the peak ratio:
+#   'kinetic_enhancement_shape' (default): P_F[f_FP] / P_F[Maxwellian with the mean energy of f_FP]
+#   'kinetic_enhancement'       (--metric apparent): P_F[f_FP] / P_F[Maxwellian at T_i]
+ENH_KEY = ['kinetic_enhancement_shape']
+
+
 def fp_enh(T_i, n_p, n_B, n_alpha_over_ne, f_scale):
-    """Kinetic enhancement enh = P_F[f_FP] / P_F[Maxwell] at one operating point."""
+    """Kinetic enhancement at one operating point (definition set by ENH_KEY)."""
     _F_SCALE[0] = f_scale
     T_e = pb.find_self_consistent_Te(n_p, n_B, T_i)
     r = mv.fp_coupled_calculation(T_i, T_e, n_p, n_B, include_alpha=True,
                                   n_alpha_over_ne=n_alpha_over_ne,
                                   include_belloni=True)
-    return r['kinetic_enhancement']
+    return r[ENH_KEY[0]]
 
 
 def thermal_ratio_curve(sigma_name, T_grid, n_p, n_B):
@@ -206,7 +214,7 @@ def build_maps(args):
             mv.fp_coupled_calculation(
                 T, pb.find_self_consistent_Te(n_p, n_B, T), n_p, n_B,
                 include_alpha=True, n_alpha_over_ne=NOMINAL[0],
-                include_belloni=False)['kinetic_enhancement']
+                include_belloni=False)[ENH_KEY[0]]
             for T in T_grid])
         putv_peak = float(np.max(th * enh_pu))
 
@@ -251,7 +259,7 @@ def make_figure(M, args, out_png):
         ax.plot(*CONSERVATIVE, marker='o', ms=11, mfc='cyan', mec='k', mew=1.5,
                 ls='', label='conservative (0.01, 0.5)')
         ax.set_xlabel(r'$n_\alpha/n_e$', fontsize=12)
-        ax.set_ylabel(r'Belloni $F$-factor scale', fontsize=12)
+        ax.set_ylabel(r'nuclear factor scale $F_\mathrm{scale}$', fontsize=12)
         ax.set_title(f'({chr(97+col)}) peak $P_F/P_B$ — {DISP[sigma]} cross section',
                      fontsize=12)
         ax.legend(loc='upper right', fontsize=8, framealpha=0.9)
@@ -270,7 +278,7 @@ def make_figure(M, args, out_png):
     ax.plot(*NOMINAL, marker='*', ms=20, mfc='white', mec='k', mew=1.6, ls='')
     ax.plot(*CONSERVATIVE, marker='o', ms=11, mfc='cyan', mec='k', mew=1.5, ls='')
     ax.set_xlabel(r'$n_\alpha/n_e$', fontsize=12)
-    ax.set_ylabel(r'Belloni $F$-factor scale', fontsize=12)
+    ax.set_ylabel(r'nuclear factor scale $F_\mathrm{scale}$', fontsize=12)
     ax.set_title('(c) ignition boundary ($P_F/P_B=1$) and sub-ignition region',
                  fontsize=12)
     legend_el = [Line2D([0], [0], color=colors.get(s, 'k'), lw=2.5,
@@ -298,7 +306,7 @@ def make_figure(M, args, out_png):
     for sigma in sigmas:
         ax.axhline(res[sigma]['putv_peak'], color=colors.get(sigma, 'k'),
                    ls='-.', lw=1.2, alpha=0.7)
-    pu_txt = ("Putvinski-only (Coulomb $\\alpha$, no R-matrix) @ "
+    pu_txt = ("Putvinski-only (Coulomb $\\alpha$, no nuclear factor) @ "
               "$n_\\alpha/n_e$=0.05:\n"
               + " ;  ".join(f"{DISP[s]} = {res[s]['putv_peak']:.2f}"
                             + ("" if res[s]['putv_peak'] >= 1 else " (sub-ign.)")
@@ -313,10 +321,11 @@ def make_figure(M, args, out_png):
     ax.legend(loc='lower right', fontsize=8.5)
     ax.grid(True, alpha=0.3, which='both')
 
-    fig.suptitle('p-$^{11}$B kinetic ignition: sensitivity to alpha density and '
-                 'R-matrix scattering\n'
+    fig.suptitle('p-$^{11}$B kinetic peak: sensitivity to alpha density and '
+                 'nuclear elastic scattering\n'
                  f'($n_i=10^{{{int(round(np.log10(args.n_i)))}}}$ cm$^{{-3}}$, $f_B$={args.f_B}, '
-                 'kinetic-peak over $T_i$)', fontsize=13)
+                 f'metric: {args.metric}, nuclear factor: '
+                 f"{os.environ.get('PB11_F_SOURCE', 'phaseshift')})", fontsize=13)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     fig.savefig(out_png, dpi=300, bbox_inches='tight')
     fig.savefig(out_png.replace('.png', '.pdf'), bbox_inches='tight')  # vector for submission
@@ -381,7 +390,7 @@ def print_summary(M, args):
               f"{pk_con:>10.3f}{th:>9.3f}{res[sigma]['putv_peak']:>11.3f}")
     print("-" * 74)
     print("nominal=(n_a/n_e=0.05, F=1.0); conserv=(0.01,0.5); "
-          "Putv-only=Coulomb a, no R-matrix @ n_a=0.05")
+          "Putv-only=Coulomb a, no nuclear factor @ n_a=0.05")
 
 
 def main():
@@ -403,7 +412,15 @@ def main():
     ap.add_argument('--f-B', type=float, default=0.15)
     ap.add_argument('--out', default=os.path.normpath(os.path.join(_THIS, '..', 'figures')))
     ap.add_argument('--verify-collapse', action='store_true')
+    ap.add_argument('--metric', choices=['shape', 'apparent'], default='shape',
+                    help='shape: vs a Maxwellian of the same mean energy (default); '
+                         'apparent: vs the Maxwellian at T_i (releases <= v2.2)')
+    ap.add_argument('--tag', default='', help='suffix for output file names')
     args = ap.parse_args()
+    ENH_KEY[0] = ('kinetic_enhancement_shape' if args.metric == 'shape'
+                  else 'kinetic_enhancement')
+    print(f"  enhancement metric: {args.metric}; F source: "
+          f"{os.environ.get('PB11_F_SOURCE', 'phaseshift')}")
 
     os.makedirs(args.out, exist_ok=True)
     n_p = (1.0 - args.f_B) * args.n_i
@@ -421,9 +438,9 @@ def main():
 
     M = build_maps(args)
 
-    out_png = os.path.join(args.out, 'sensitivity_2d.png')
-    grid_csv = os.path.join(args.out, 'sensitivity_2d_grid.csv')
-    summary_csv = os.path.join(args.out, 'sensitivity_2d_summary.csv')
+    out_png = os.path.join(args.out, f'sensitivity_2d{args.tag}.png')
+    grid_csv = os.path.join(args.out, f'sensitivity_2d_grid{args.tag}.csv')
+    summary_csv = os.path.join(args.out, f'sensitivity_2d_summary{args.tag}.csv')
     make_figure(M, args, out_png)
     write_csvs(M, args, grid_csv, summary_csv)
     print_summary(M, args)

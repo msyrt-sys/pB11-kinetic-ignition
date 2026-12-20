@@ -1,5 +1,17 @@
 """
-α-p elastic scattering cross section — R-matrix phase-shift approach.
+α-p elastic scattering cross section — phenomenological phase-shift approach.
+
+STATUS (v3.0): this is a PHENOMENOLOGICAL phase-shift parameterization, not a
+fitted R-matrix analysis.  S-wave scattering length a_S = -1.5 fm; P- and
+D-wave energy-independent Breit-Wigner phases (E_R = 1.6 / 3.0 MeV CM,
+Gamma = 1.5 / 4.0 MeV); no channel radius, penetrability, spin-orbit
+splitting or Coulomb phase on the nuclear partial waves.  The parameters were
+chosen to reproduce the angular structure of Belloni (2021) Fig. 2; the
+references listed below were consulted, not fitted.  Against SigmaCalc 2.0
+(220 points, scripts/rmatrix_parameters.py -> figures/rmatrix_vs_sigmacalc.csv)
+the parameterized cross section has median ratio 1.55, 33% of points within a
+factor of two, range 0.003-12.3.  The evaluated-data alternative is
+belloni_full_implementation.belloni_F_factor_sigmacalc (PB11_F_SOURCE=sigmacalc).
 
 REFERENCES:
 - Hale, G.M. (1990) — LA-UR-90-3756, R-matrix analysis of p-4He system

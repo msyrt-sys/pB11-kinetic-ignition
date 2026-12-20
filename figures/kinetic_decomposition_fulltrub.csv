@@ -1,0 +1,4 @@
+cross_section,Ti_keV,Te_keV,f_B,n_alpha_over_ne,stage,enh,T_eff_keV,enh_shape
+wang,180.0,111.433,0.15,0.05,thermal FP (no alpha),0.89487,167.72,1.00887
+wang,180.0,111.433,0.15,0.05,+ Coulomb (Putvinski) alpha,1.18165,198.04,1.02120
+wang,180.0,111.433,0.15,0.05,+ nuclear factor (phaseshift),1.81835,368.78,0.87342

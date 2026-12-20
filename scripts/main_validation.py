@@ -41,6 +41,7 @@ from collision_operators import (
 from alpha_source import (
     f_alpha_slowing_down, alpha_source_rate, slowing_down_time_alpha,
     D_p_alpha_nonMaxwell, F_p_alpha_nonMaxwell,
+    D_p_alpha_trubnikov_full, F_p_alpha_trubnikov_full,
     D_p_alpha_with_belloni, F_p_alpha_with_belloni, belloni_2021_factor,
     m_alpha_g, E_alpha_avg_keV,
 )
@@ -464,6 +465,9 @@ def fp_coupled_calculation(T_i_keV, T_e_keV, n_p, n_B, lnLambda=17.0,
             F_alpha = F_p_alpha_with_belloni(v_grid, v_alpha_grid, f_alpha_dist,
                                               T_i_keV, lnLambda,
                                               use_full_trubnikov=_use_full_trub)
+        elif _use_full_trub:
+            D_alpha = D_p_alpha_trubnikov_full(v_grid, v_alpha_grid, f_alpha_dist, lnLambda)
+            F_alpha = F_p_alpha_trubnikov_full(v_grid, v_alpha_grid, f_alpha_dist, lnLambda)
         else:
             D_alpha = D_p_alpha_nonMaxwell(v_grid, v_alpha_grid, f_alpha_dist, lnLambda)
             F_alpha = F_p_alpha_nonMaxwell(v_grid, v_alpha_grid, f_alpha_dist, lnLambda)
@@ -521,8 +525,22 @@ def fp_coupled_calculation(T_i_keV, T_e_keV, n_p, n_B, lnLambda=17.0,
     if hasattr(P_F_th_MB, '__len__'):
         P_F_th_MB = float(P_F_th_MB)
 
-    # RELATIVE kinetic enhancement
+    # RELATIVE kinetic enhancement (against the Maxwellian at the field-ion T_i)
     enhancement = P_F_kin / P_F_max_lab if P_F_max_lab > 0 else 1.0
+
+    # SHAPE-ONLY kinetic enhancement.  The steady state f_p need not have the
+    # mean energy of the T_i Maxwellian: the alpha drive heats the protons and
+    # the electron drag cools them, and that power is not part of the fixed-T_i
+    # power balance.  Comparing with a Maxwellian of the SAME mean energy
+    # (T_eff = (2/3)<E>) isolates the effect of the non-Maxwellian shape.
+    T_eff_keV = (m_p_g * np.trapezoid(4 * np.pi * v_grid**4 * f_p, v_grid)
+                 / (3.0 * n_p) / keV_to_erg)
+    f_M_eff = maxwell_distribution(v_grid, n_p, T_eff_keV, m_p_g)
+    n_M_eff = np.trapezoid(4 * np.pi * v_grid**2 * f_M_eff, v_grid)
+    if n_M_eff > 0:
+        f_M_eff = f_M_eff * (n_p / n_M_eff)
+    P_F_max_eff = P_fusion_kinetic(v_grid, f_M_eff, n_B, T_i_keV)
+    enhancement_shape = P_F_kin / P_F_max_eff if P_F_max_eff > 0 else 1.0
 
     # α contribution to D (diagnostic)
     if include_alpha:
@@ -544,6 +562,9 @@ def fp_coupled_calculation(T_i_keV, T_e_keV, n_p, n_B, lnLambda=17.0,
         'P_F_max_lab': P_F_max_lab,
         'P_F_kinetic': P_F_kin,
         'kinetic_enhancement': enhancement,
+        'T_eff_keV': T_eff_keV,
+        'P_F_maxwell_Teff': P_F_max_eff,
+        'kinetic_enhancement_shape': enhancement_shape,
         'alpha_contribution_ratio': alpha_ratio,
         'D_thermal': D_thermal,
         'D_alpha': D_alpha,

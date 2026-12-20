@@ -559,24 +559,34 @@ def F_p_alpha_nonMaxwell(v_proton_cm_s, v_grid_alpha, f_alpha_array, lnLambda=17
     return F
 
 
+# Source of the alpha-p nuclear-elastic enhancement F(v_p) returned by
+# belloni_2021_factor (read at call time, so it can also be set at runtime):
+#   'phaseshift' (default, unchanged behaviour) -> belloni_full_implementation.belloni_F_factor
+#                (hand-tuned phase-shift fit, alpha_p_phaseshift.sigma_s_phase_shift)
+#   'sigmacalc'  -> belloni_full_implementation.belloni_F_factor_sigmacalc
+#                (SigmaCalc 2.0 table, sigmacalc_alpha_p_data; Rutherford outside it)
+# Select with the environment variable PB11_F_SOURCE (or set alpha_source.F_SOURCE).
+import os as _os
+F_SOURCE = _os.environ.get('PB11_F_SOURCE', 'phaseshift').strip().lower()
+
+
 def belloni_2021_factor(v_proton_cm_s, T_p_keV):
     """Belloni (2021) Plasma Phys. Control. Fusion 63, 055020 — large-angle
-    α-p elastic scattering with Coulomb + nuclear effects. FULL R-MATRIX
-    PHASE-SHIFT IMPLEMENTATION.
+    α-p elastic scattering with Coulomb + nuclear effects, from a
+    PHENOMENOLOGICAL phase-shift parameterization (not a fitted R-matrix).
 
     METHOD:
     The α-p elastic scattering cross section σ(E_α, θ) is computed from
-    Coulomb + nuclear phase shifts. A 3-level R-matrix model for the ⁵Li
-    compound nucleus:
+    Coulomb + nuclear phase shifts with three partial waves:
       - S-wave (l=0): scattering-length approximation, a_S = -1.5 fm
       - P-wave (l=1): ⁵Li 3/2- ground state at E_R = 1.6 MeV CM, Γ = 1.5 MeV
       - D-wave (l=2): ⁵Li 5/2- at E_R = 3.0 MeV CM, Γ = 4.0 MeV
 
-    Phase-shift parameters are taken from Brandan-Plattner-Haeberli (1976)
-    and Hale (1990) R-matrix analyses.
+    The parameters were chosen to reproduce the angular structure of
+    Belloni (2021) Fig. 2 (see the STATUS note in alpha_p_phaseshift.py).
 
     COMPUTATION:
-    1. Stave 2-group α source: 1/3 at 1 MeV, 2/3 at 4 MeV (mean ⟨E_α⟩=3 MeV)
+    1. α source: full Stave spectrum, 30 points 0.1-6 MeV (default)
     2. v_p → E_p,recoil = 0.5 m_p v_p²
     3. For each α energy compute dσ/dE_p:
        - Coulomb amplitude f_C(θ_CM) via the Sommerfeld parameter η
@@ -596,14 +606,16 @@ def belloni_2021_factor(v_proton_cm_s, T_p_keV):
     Maxwell-weighted ⟨F⟩ = 5.4
     Tail-weighted (v > 1.5 v_th) ⟨F⟩ = 13.2
 
-    This cleanly captures Belloni 2021's "factor 10" claim and validates
-    the parametric tanh fit (max=5) used previously.
+    (Values above are from the 2-group source; the default full-spectrum
+    average differs.)
 
-    VALIDATION:
-    - Agreement with SigmaCalc 2.0 (Gurbich 2016) over 220 points: ~15-20%
-    - At low energy (400 keV): σ_s/σ_R ≈ 1 at all angles (Coulomb limit) [OK]
-    - Belloni Fig. 2 qualitative structure (forward enhancement, mid-angle
-      dip, backward suppression) is captured by our phase-shift evaluation [OK]
+    COMPARISON WITH EVALUATED DATA (scripts/rmatrix_parameters.py):
+    - Against SigmaCalc 2.0 (Gurbich 2016), 220 points: median ratio 1.55,
+      33% within a factor of two, range 0.003-12.3.
+    - At 0.4 MeV SigmaCalc is Coulomb-like (0.92-0.99 of Rutherford) while
+      this parameterization reaches 6.2x Rutherford.
+    - F at T_p = 180 keV, E_p = 0.3/0.6/1.0/2.0 MeV: 2.78/5.37/13.8/41.3
+      here versus 1.30/1.24/1.51/6.75 with the SigmaCalc table.
 
     Parameters
     ----------
@@ -616,9 +628,20 @@ def belloni_2021_factor(v_proton_cm_s, T_p_keV):
     -------
     factor : ndarray
         Dimensionless multiplicative factor (typically 0.3-50)
+
+    SOURCE SWITCH: the description above is the default F_SOURCE='phaseshift'.
+    With F_SOURCE='sigmacalc' (PB11_F_SOURCE=sigmacalc) the same alpha-spectrum
+    average is taken with sigma_s from the SigmaCalc 2.0 table
+    (belloni_full_implementation.belloni_F_factor_sigmacalc).
     """
-    from belloni_full_implementation import belloni_F_factor
-    return belloni_F_factor(v_proton_cm_s, T_p_keV)
+    if F_SOURCE == 'phaseshift':
+        from belloni_full_implementation import belloni_F_factor
+        return belloni_F_factor(v_proton_cm_s, T_p_keV)
+    if F_SOURCE == 'sigmacalc':
+        from belloni_full_implementation import belloni_F_factor_sigmacalc
+        return belloni_F_factor_sigmacalc(v_proton_cm_s, T_p_keV)
+    raise ValueError(f"alpha_source.F_SOURCE={F_SOURCE!r}: "
+                     "expected 'phaseshift' or 'sigmacalc' (env PB11_F_SOURCE)")
 
 
 def D_p_alpha_with_belloni(v_proton_cm_s, v_grid_alpha, f_alpha_array,

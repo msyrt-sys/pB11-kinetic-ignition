@@ -47,14 +47,17 @@ def main():
     ap.add_argument('--n-alpha', type=float, default=0.05)
     ap.add_argument('--Te', type=float, default=None)
     ap.add_argument('--out', default=os.path.normpath(os.path.join(_THIS, '..', 'figures')))
+    ap.add_argument('--tag', default=None,
+                    help="file-name suffix; default '_sigmacalc' when PB11_F_SOURCE=sigmacalc")
     a = ap.parse_args()
+    fsrc = os.environ.get('PB11_F_SOURCE', 'phaseshift').strip().lower()
 
     cs.CROSS_SECTION = a.xs
     n_p, n_B = (1 - a.f_B) * a.n_i, a.f_B * a.n_i
     Te = a.Te if a.Te is not None else pb.find_self_consistent_Te(n_p, n_B, a.Ti)
     stages = [('thermal FP (no alpha)', dict(include_alpha=False)),
               ('+ Coulomb (Putvinski) alpha', dict(include_alpha=True, include_belloni=False)),
-              ('+ Belloni R-matrix', dict(include_alpha=True, include_belloni=True))]
+              ('+ nuclear factor (' + fsrc + ')', dict(include_alpha=True, include_belloni=True))]
     rows = []
     print(f"{a.xs}, T_i={a.Ti:.0f} keV, T_e={Te:.2f} keV (T_e/T_i={Te/a.Ti:.3f}), "
           f"f_B={a.f_B}, n_alpha/n_e={a.n_alpha}")
@@ -66,12 +69,16 @@ def main():
         finally:
             sys.stdout = _o
         enh = r['kinetic_enhancement']
-        print(f"  {name:<30s} enh = {enh:.4f}")
-        rows.append([a.xs, a.Ti, f'{Te:.3f}', a.f_B, a.n_alpha, name, f'{enh:.5f}'])
+        print(f"  {name:<34s} enh = {enh:.4f}   T_eff = {r['T_eff_keV']:.1f} keV   "
+              f"shape-only enh = {r['kinetic_enhancement_shape']:.4f}")
+        rows.append([a.xs, a.Ti, f'{Te:.3f}', a.f_B, a.n_alpha, name, f'{enh:.5f}',
+                     f"{r['T_eff_keV']:.2f}", f"{r['kinetic_enhancement_shape']:.5f}"])
     tag = '' if a.Te is None else f'_Te{a.Te:g}'
+    tag += a.tag if a.tag is not None else ('_sigmacalc' if fsrc == 'sigmacalc' else '')
     with open(os.path.join(a.out, f'kinetic_decomposition{tag}.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['cross_section', 'Ti_keV', 'Te_keV', 'f_B', 'n_alpha_over_ne', 'stage', 'enh'])
+        w.writerow(['cross_section', 'Ti_keV', 'Te_keV', 'f_B', 'n_alpha_over_ne', 'stage', 'enh',
+                    'T_eff_keV', 'enh_shape'])
         w.writerows(rows)
 
 

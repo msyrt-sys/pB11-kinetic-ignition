@@ -1,4 +1,4 @@
-cross_section,Ti_keV,Te_keV,f_B,n_alpha_over_ne,stage,enh
-wang,180.0,111.433,0.15,0.05,thermal FP (no alpha),0.89487
-wang,180.0,111.433,0.15,0.05,+ Coulomb (Putvinski) alpha,1.15673
-wang,180.0,111.433,0.15,0.05,+ Belloni R-matrix,1.75226
+cross_section,Ti_keV,Te_keV,f_B,n_alpha_over_ne,stage,enh,T_eff_keV,enh_shape
+wang,180.0,111.433,0.15,0.05,thermal FP (no alpha),0.89487,167.72,1.00887
+wang,180.0,111.433,0.15,0.05,+ Coulomb (Putvinski) alpha,1.15673,195.13,1.02125
+wang,180.0,111.433,0.15,0.05,+ nuclear factor (phaseshift),1.75226,347.27,0.87280
