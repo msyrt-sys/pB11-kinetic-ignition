@@ -99,7 +99,7 @@ python cross_sections.py         # cross-section reproduction
 
 ## Use of AI tools
 
-The code, analyses, figures and manuscript drafts in this repository were produced with substantial assistance from AI tools (Claude Code, Anthropic; the second implementation in `validation/` with Codex, OpenAI), directed and reviewed by the author, who takes responsibility for the content. Commit messages carry the corresponding co-author trailers. See the "Use of AI tools" statement in the manuscript (Sec. II.I).
+The code, analyses, figures and manuscript drafts in this repository were produced with substantial assistance from AI tools (Claude Code, Anthropic; the second implementation in `validation/` with Codex, OpenAI, model GPT-5.5), directed and reviewed by the author, who takes responsibility for the content. Commit messages carry the corresponding co-author trailers. See the "Use of AI tools" statement in the manuscript (Sec. II.I).
 
 ---
 

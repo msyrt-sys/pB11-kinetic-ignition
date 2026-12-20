@@ -2,8 +2,11 @@
 
 This folder contains a **second implementation** of the paper's central thermal,
 combinatorial, pulsed and radial calculations. It shares **no code** with `../src/`
-and was **generated with an AI coding assistant (Codex, OpenAI)** under the author's
-direction (see the "Use of AI tools" statement in the manuscript, Sec. II.I).
+and was **written with an AI coding assistant (Codex Desktop 0.142.3, model GPT-5.5,
+OpenAI; June 2026)** under the author's direction, from a written description of the
+physics and the main pipeline's headline values, without access to its code. Its
+Coulomb logarithm was later changed from a fixed value (12) to the NRL form with
+Claude Code (see the "Use of AI tools" statement in the manuscript, Sec. II.I).
 
 What it can and cannot establish:
 
