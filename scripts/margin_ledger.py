@@ -5,7 +5,8 @@ margin_ledger.py — thermal-margin ledger for p-11B.
 Why do published thermal fusion-to-bremsstrahlung peaks differ for the SAME
 cross section?  This script implements a 0-D thermal model in which every
 modeling choice that enters the electron power balance is an independent
-switch, reproduces a published result (Wang et al. 2026, Fig. 9) and our own
+switch, reproduces a published result (Wang et al., Nucl. Fusion 67, 016026
+(2027), Fig. 9) and our own
 earlier implementation, and attributes the difference between any two
 configurations to the individual choices with an order-independent (Shapley)
 decomposition of ln(peak P_fus/P_brem).
@@ -24,7 +25,9 @@ Switches
                  in releases up to v2.2)
   lnL      float, or 'nrl' : NRL e-i Coulomb logarithm 24 - ln(sqrt(n_e)/T_e[eV])
   rel_R    bool : Putvinski Eq.(10) relativistic enhancement R(x) of the e-i rate
-  alpha_e  'none'      : all fusion energy to ions (Wang)
+  alpha_e  'none'      : all fusion energy to ions (Wang et al. arXiv:2601.00241v1)
+           float       : fixed fraction of fusion power to electrons (Wang et al. 2027
+                         Eq. 11: 0.05, after Chirkov & Kazakov 2023)
            'empirical' : f_ae = 0.15 sqrt(150/T_e) (src/power_balance, capped at 0.5)
            'stix'      : classical slowing-down partition of a Q/3 = 2.894 MeV alpha
   f_B      boron ion fraction n_B/(n_p+n_B); Wang's n_p/n_e = 1/2, n_B/n_e = 1/10 is f_B = 1/6;
@@ -32,6 +35,7 @@ Switches
   Y_keV    energy per reaction (Wang 8700, repo 8681)
   xs       'wang' | 'TB' | 'NS' ; xs_res: fractional change of the 0.6 MeV resonance
            (Wang's +-10% construction: cubic ramps over 0.4-0.6-0.8 MeV)
+  no47     bool : drop the 4.7 MeV resonance term of the Wang S-factor
 
 The ion density is fixed at n_i = 1e14 cm^-3 (the paper's reference); the
 margin is density-independent except through lnL = 'nrl'.
@@ -65,8 +69,11 @@ N_I = 1.0e14                       # cm^-3, reference ion density
 E_ALPHA_KEV = 8681.0 / 3.0         # mean alpha birth energy (Q/3)
 A_P, A_B, A_ALPHA = 1.00728, 11.00930, 4.00151
 
-WANG = dict(brems='rider', ei_norm=1.0, lnL=None, rel_R=False, alpha_e='none',
-            f_B=1.0 / 6.0, Y_keV=8700.0, xs='wang', xs_res=0.0)
+# Wang et al., Nucl. Fusion 67, 016026 (2027), Eqs. (8)-(13): Rider bremsstrahlung (Eq. 10),
+# 5% of the fusion power to electrons (Eq. 11), Braginskii exchange (Eq. 12, Coulomb log
+# not stated), P_alpha,e + P_ie = P_brem (Eq. 13); n_p/n_e = 1/2, n_B/n_e = 1/10, Y = 8.7 MeV.
+WANG = dict(brems='rider', ei_norm=1.0, lnL=None, rel_R=False, alpha_e=0.05,
+            f_B=1.0 / 6.0, Y_keV=8700.0, xs='wang', xs_res=0.0, no47=False)
 
 
 # ------------------------------------------------------------------
@@ -88,11 +95,25 @@ def _resonance_weight(E_keV):
 _SV_CACHE = {}
 
 
-def reactivity(T_keV, xs='wang', xs_res=0.0):
-    key = (round(float(T_keV), 6), xs, round(xs_res, 6))
+def _sigma_wang_no47(E_cm_keV):
+    """Wang S-factor without its 4.7 MeV resonance term (segment 3 only)."""
+    E = np.atleast_1d(E_cm_keV).astype(float)
+    sig = cs.sigma_wang(E)
+    m = (E > cs.W_E2) & (E <= cs.W_E3)
+    dS = cs.W_A[4] / ((E[m] - cs.W_E[4]) ** 2 + cs.W_dE[4] ** 2)
+    sig[m] -= dS / (E[m] / 1000.0) * np.exp(-np.sqrt(cs.E_G_keV / E[m]))
+    return sig
+
+
+def reactivity(T_keV, xs='wang', xs_res=0.0, no47=False):
+    key = (round(float(T_keV), 6), xs, round(xs_res, 6), bool(no47))
     if key in _SV_CACHE:
         return _SV_CACHE[key]
     base = {'wang': cs.sigma_wang, 'TB': cs.sigma_TB, 'NS': cs.sigma_NS}[xs]
+    if no47:
+        if xs != 'wang':
+            raise ValueError('no47 applies to the Wang parameterization only')
+        base = _sigma_wang_no47
     old = cs.sigma_fusion
     cs.sigma_fusion = (lambda E: base(E) * (1.0 + xs_res * _resonance_weight(np.asarray(E))))
     try:
@@ -144,6 +165,8 @@ def p_ie(cfg, n_p, n_B, n_e, Ti, Te):
 
 def alpha_e_fraction(cfg, n_p, n_B, n_e, Te):
     mode = cfg['alpha_e']
+    if isinstance(mode, (int, float)) and not isinstance(mode, bool):
+        return float(mode)
     if mode == 'none':
         return 0.0
     if mode == 'empirical':
@@ -158,7 +181,8 @@ def alpha_e_fraction(cfg, n_p, n_B, n_e, Te):
 
 
 def p_fus(cfg, n_p, n_B, Ti):
-    return n_p * n_B * reactivity(Ti, cfg['xs'], cfg['xs_res']) * cfg['Y_keV'] * KEV_ERG / 1e7
+    return (n_p * n_B * reactivity(Ti, cfg['xs'], cfg['xs_res'], cfg.get('no47', False))
+            * cfg['Y_keV'] * KEV_ERG / 1e7)
 
 
 def solve_Te(cfg, Ti, f_B):
@@ -252,22 +276,25 @@ def _w(path, hdr, rows):
 # ------------------------------------------------------------------
 # tasks
 # ------------------------------------------------------------------
-# Wang 2026 Fig. 9 (red curve, original cross section), read from the published
-# figure rendered at 4x (accuracy ~ +-0.005 in ratio, +-3 keV in T).
-WANG_FIG9 = [(172., 1.000), (200., 1.075), (250., 1.118), (300., 1.090), (377., 1.000), (450., 0.910)]
+# Wang et al. 2027 Fig. 9 (red curve, original cross section), digitized from the
+# published (CC-BY) figure rendered at 5x; axis calibrated on the tick labels
+# (1 px = 0.0014 in ratio, 0.34 keV in T); curve centre read to ~ +-0.005 in ratio.
+WANG_FIG9 = [(120., 0.665), (150., 0.876), (178., 1.001), (200., 1.057), (225., 1.089),
+             (250., 1.096), (275., 1.087), (300., 1.067), (325., 1.041), (358., 1.001),
+             (400., 0.947), (430., 0.909)]
 
 REPO_V22 = dict(brems='svensson', ei_norm=0.5, lnL=17.0, rel_R=True, alpha_e='empirical',
-                f_B='opt', Y_keV=8681.0, xs='wang', xs_res=0.0)
+                f_B='opt', Y_keV=8681.0, xs='wang', xs_res=0.0, no47=False)
 
 CORRECTED = dict(brems='svensson', ei_norm=1.0, lnL='nrl', rel_R=True, alpha_e='stix',
-                 f_B='opt', Y_keV=8681.0, xs='wang', xs_res=0.0)
+                 f_B='opt', Y_keV=8681.0, xs='wang', xs_res=0.0, no47=False)
 
-WANG_STATED = dict(WANG, lnL='nrl')       # Wang Eqs.(8)-(12) with the standard Coulomb log
+WANG_STATED = dict(WANG, lnL='nrl')       # Wang Eqs.(8)-(13) with the standard Coulomb log
 
 FACTORS_WANG = {
     'bremsstrahlung formula (Rider -> NRL x Svensson)': ['brems'],
     'relativistic e-i enhancement R(x)': ['rel_R'],
-    'alpha heating of electrons (none -> Stix)': ['alpha_e'],
+    'alpha heating of electrons (5% fixed -> Stix)': ['alpha_e'],
     'fuel mix (f_B = 1/6 -> optimum)': ['f_B'],
     'energy per reaction (8.700 -> 8.681 MeV)': ['Y_keV'],
 }
@@ -280,44 +307,57 @@ FACTORS_REPO = {
 
 def task_reproduce(out):
     print('=' * 72)
-    print('1) REPRODUCTION — Wang 2026 Fig. 9 vs Wang Eqs.(8)-(12); repo v2.2')
+    print('1) REPRODUCTION — Wang 2027 Fig. 9 vs Wang Eqs.(8)-(13); repo v2.2')
     print('=' * 72)
     fB = 1.0 / 6.0
     n_p, n_B, n_e, z = densities(fB)
     rows = []
-    print('Wang Eqs.(8)-(12): Rider brems, Braginskii exchange, no alpha->e, f_B=1/6, Y=8.7 MeV')
-    print(f"{'ei_norm x lnL':>14} | {'peak':>6} | {'Ti_peak':>7} | {'Te/Ti':>5} | window (keV)")
-    for lnL in (8.0, 10.0, 12.0, 15.0, 17.0, 20.0, 'nrl'):
-        cfg = dict(WANG, lnL=lnL)
+    pk = max(WANG_FIG9, key=lambda tr: tr[1])
+    print(f'Published Fig. 9 (digitized): peak {pk[1]:.3f} at {pk[0]:.0f} keV')
+    print('Wang Eqs.(8)-(13): Rider brems, Braginskii exchange, 5% alpha->e, f_B=1/6, Y=8.7 MeV')
+    print(f"{'ei_norm, lnL':>14} | {'peak':>6} | {'Ti_peak':>7} | {'Te/Ti':>5} | window (keV)")
+    for k, lnL in ((1.0, 8.0), (1.0, 10.0), (1.0, 12.0), (1.0, 15.0), (1.0, 17.0), (1.0, 20.0),
+                   (1.0, 'nrl'), (0.5, 17.0), (0.5, 'nrl')):
+        cfg = dict(WANG, lnL=lnL, ei_norm=k)
         p = peak(cfg)
         win = window(cfg, fB)
-        lab = f'{lnL:.1f}' if lnL != 'nrl' else 'NRL'
+        lab = (f'{lnL:.1f}' if lnL != 'nrl' else 'NRL') + ('' if k == 1.0 else f' x{k:g}')
         print(f"{lab:>14} | {p['peak']:6.3f} | {p['Ti']:7.0f} | {p['Te']/p['Ti']:5.2f} | "
               + (', '.join(f'{x:.0f}' for x in win) or 'none'))
         rows.append(['wang_eqs', lab, f"{p['peak']:.4f}", f"{p['Ti']:.1f}",
                      f"{p['Te']/p['Ti']:.3f}", ';'.join(f'{x:.1f}' for x in win)])
+    p = peak(dict(WANG, lnL='nrl', alpha_e='none'))
+    print(f"  (preprint arXiv:2601.00241v1 balance, no alpha->e, NRL lnL: peak {p['peak']:.3f} "
+          f"at {p['Ti']:.0f} keV)")
+    rows.append(['wang_eqs_preprint_no_alpha_e', 'NRL', f"{p['peak']:.4f}", f"{p['Ti']:.1f}",
+                 f"{p['Te']/p['Ti']:.3f}", ''])
 
     # implied T_e from the published curve (same reactivity, same Rider brems)
     print('\nT_e implied by the published Fig. 9 vs Braginskii balance (T_e/T_i):')
-    print(f"{'T_i':>5} | {'Fig.9':>6} | {'implied':>7} | {'lnL=12':>6} | {'lnL=17':>6} | {'NRL':>6}")
+    print(f"{'T_i':>5} | {'Fig.9':>6} | {'implied':>7} | {'lnL=10':>6} | {'lnL=17':>6} | "
+          f"{'NRL':>6} | {'NRLx0.5':>7}")
     diag = []
     for T, r in WANG_FIG9:
-        Pf = p_fus(dict(WANG, lnL=12.0), n_p, n_B, T)
+        Pf = p_fus(WANG, n_p, n_B, T)
         Te_imp = brentq(lambda te: p_brem(WANG, n_e, z, te) - Pf / r, 1.0, T)
-        b = [solve_Te(dict(WANG, lnL=L), T, fB) / T for L in (12.0, 17.0, 'nrl')]
-        print(f"{T:5.0f} | {r:6.3f} | {Te_imp/T:7.3f} | {b[0]:6.3f} | {b[1]:6.3f} | {b[2]:6.3f}")
+        b = [solve_Te(dict(WANG, lnL=L, ei_norm=k), T, fB) / T
+             for k, L in ((1.0, 10.0), (1.0, 17.0), (1.0, 'nrl'), (0.5, 'nrl'))]
+        print(f"{T:5.0f} | {r:6.3f} | {Te_imp/T:7.3f} | {b[0]:6.3f} | {b[1]:6.3f} | {b[2]:6.3f} | "
+              f"{b[3]:7.3f}")
         diag.append([T, r, f'{Te_imp:.2f}', f'{Te_imp/T:.4f}'] + [f'{x:.4f}' for x in b])
     _w(os.path.join(out, 'ledger_wang_fig9_diagnostic.csv'),
        ['Ti_keV', 'fig9_ratio', 'implied_Te_keV', 'implied_Te_over_Ti',
-        'braginskii_Te_over_Ti_lnL12', 'lnL17', 'lnL_NRL'], diag)
+        'braginskii_Te_over_Ti_lnL10', 'lnL17', 'lnL_NRL', 'lnL_NRL_x0.5'], diag)
 
     def sse(L):
         c = dict(WANG, lnL=L)
         return sum((margin(c, T, fB)[0] - r) ** 2 for T, r in WANG_FIG9)
     fit = minimize_scalar(sse, bounds=(2.0, 40.0), method='bounded')
     rms = math.sqrt(fit.fun / len(WANG_FIG9))
-    print(f"best-fit exchange strength (ei_norm x lnL = {fit.x:.2f}): rms misfit {rms:.3f} "
-          f"-> Fig. 9 is not reproduced by Eqs.(8)-(12) for any Coulomb log / normalization")
+    cfit = dict(WANG, lnL=fit.x)
+    print(f"best-fit exchange strength (ei_norm x lnL = {fit.x:.2f}): rms misfit {rms:.3f}")
+    print('  fit:', ', '.join(f'{T:.0f}:{margin(cfit, T, fB)[0]:.3f}' for T, _ in WANG_FIG9))
+    print('  pub:', ', '.join(f'{T:.0f}:{r:.3f}' for T, r in WANG_FIG9))
 
     p = peak(REPO_V22)
     print(f"\nRepo v2.2 implementation re-expressed here: peak {p['peak']:.4f} at Ti={p['Ti']:.0f} keV, "
@@ -348,7 +388,7 @@ def task_shapley(out):
     print('\n' + '=' * 72)
     print('2) LEDGERS (order-independent Shapley attribution of ln peak)')
     print('=' * 72)
-    print('(a) Wang Eqs.(8)-(12) with NRL lnL  ->  standard-physics model')
+    print('(a) Wang Eqs.(8)-(13) with NRL lnL  ->  standard-physics model')
     _ledger(out, 'wang', WANG_STATED, CORRECTED, FACTORS_WANG)
     print('(b) repo v2.2 implementation  ->  standard-physics model')
     _ledger(out, 'repo', REPO_V22, CORRECTED, FACTORS_REPO)
@@ -359,23 +399,29 @@ def task_corrected(out):
     print('3) STANDARD-PHYSICS MARGINS — three evaluations, 0.6 MeV resonance +-10%, lnL')
     print('=' * 72)
     rows = []
-    cases = [('TB', 0.0, 'nrl'), ('wang', -0.10, 'nrl'), ('wang', 0.0, 'nrl'),
-             ('wang', +0.10, 'nrl'), ('NS', 0.0, 'nrl'),
-             ('wang', 0.0, 15.0), ('wang', 0.0, 17.0), ('wang', 0.0, 20.0)]
-    for xs, res, lnL in cases:
-        cfg = dict(CORRECTED, xs=xs, xs_res=res, lnL=lnL)
+    # (xs, 0.6 MeV resonance change, lnL, alpha->e mode, drop 4.7 MeV resonance)
+    cases = [('TB', 0.0, 'nrl', 'stix', False), ('wang', -0.10, 'nrl', 'stix', False),
+             ('wang', 0.0, 'nrl', 'stix', False), ('wang', +0.10, 'nrl', 'stix', False),
+             ('NS', 0.0, 'nrl', 'stix', False),
+             ('wang', 0.0, 15.0, 'stix', False), ('wang', 0.0, 17.0, 'stix', False),
+             ('wang', 0.0, 20.0, 'stix', False),
+             ('TB', 0.0, 'nrl', 0.05, False), ('wang', 0.0, 'nrl', 0.05, False),
+             ('NS', 0.0, 'nrl', 0.05, False), ('wang', 0.0, 'nrl', 'stix', True)]
+    for xs, res, lnL, ae, no47 in cases:
+        cfg = dict(CORRECTED, xs=xs, xs_res=res, lnL=lnL, alpha_e=ae, no47=no47)
         p = peak(cfg)
         n_p, n_B, n_e, z = densities(p['f_B'])
         fae = alpha_e_fraction(cfg, n_p, n_B, n_e, p['Te'])
         L = coulomb_log(cfg, n_e, p['Te'])
-        tag = f'{xs}' + (f' res{res:+.0%}' if res else '') + (f' lnL={lnL}' if lnL != 'nrl' else '')
-        print(f"  {tag:<22s}: peak {p['peak']:.4f} at Ti={p['Ti']:.0f} keV, f_B={p['f_B']:.3f}, "
+        tag = (f'{xs}' + (f' res{res:+.0%}' if res else '') + (f' lnL={lnL}' if lnL != 'nrl' else '')
+               + (f' ae={ae}' if ae != 'stix' else '') + (' no4.7MeV' if no47 else ''))
+        print(f"  {tag:<26s}: peak {p['peak']:.4f} at Ti={p['Ti']:.0f} keV, f_B={p['f_B']:.3f}, "
               f"Te/Ti={p['Te']/p['Ti']:.3f}, lnL={L:.2f}, f_ae={fae:.3f}")
-        rows.append([xs, res, lnL, f"{p['peak']:.4f}", f"{p['Ti']:.1f}", f"{p['f_B']:.4f}",
-                     f"{p['Te']/p['Ti']:.4f}", f'{L:.3f}', f'{fae:.4f}'])
+        rows.append([xs, res, lnL, ae, int(no47), f"{p['peak']:.4f}", f"{p['Ti']:.1f}",
+                     f"{p['f_B']:.4f}", f"{p['Te']/p['Ti']:.4f}", f'{L:.3f}', f'{fae:.4f}'])
     _w(os.path.join(out, 'ledger_corrected.csv'),
-       ['cross_section', 'res_0p6MeV_change', 'lnL', 'peak_margin', 'Ti_peak_keV', 'opt_f_B',
-        'Te_over_Ti', 'lnL_at_peak', 'alpha_to_e_fraction'], rows)
+       ['cross_section', 'res_0p6MeV_change', 'lnL', 'alpha_e', 'no_4p7MeV', 'peak_margin',
+        'Ti_peak_keV', 'opt_f_B', 'Te_over_Ti', 'lnL_at_peak', 'alpha_to_e_fraction'], rows)
 
 
 KAPPA = (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2)
@@ -396,7 +442,7 @@ def task_exchange(out):
         print(line)
     for xs in ('TB', 'wang', 'NS'):
         p = peak(dict(WANG_STATED, xs=xs))
-        print(f"  Wang Eqs.(8)-(12), NRL lnL, {xs:<5}: peak {p['peak']:.4f} at Ti={p['Ti']:.0f}")
+        print(f"  Wang Eqs.(8)-(13), NRL lnL, {xs:<5}: peak {p['peak']:.4f} at Ti={p['Ti']:.0f}")
         rows.append(['wang_eqs_nrl', xs, 1.0, f"{p['peak']:.4f}", f"{p['Ti']:.1f}",
                      f"{p['Te']/p['Ti']:.4f}"])
     _w(os.path.join(out, 'ledger_exchange_scan.csv'),
@@ -438,7 +484,7 @@ def task_crosscheck(out):
     print('=' * 72)
     rows = []
     for xs in ('TB', 'wang', 'NS'):
-        p = peak(dict(WANG, lnL='nrl', f_B=0.15, Y_keV=8680.0, xs=xs))
+        p = peak(dict(WANG, lnL='nrl', alpha_e='none', f_B=0.15, Y_keV=8680.0, xs=xs))
         print(f"  {xs:<5}: peak {p['peak']:.4f} at Ti={p['Ti']:.1f} keV, Te={p['Te']:.2f} keV")
         rows.append([xs, f"{p['peak']:.5f}", f"{p['Ti']:.2f}", f"{p['Te']:.3f}"])
     _w(os.path.join(out, 'ledger_validation_crosscheck.csv'),
@@ -469,25 +515,27 @@ def task_figure(out):
     axc = fig.add_subplot(gs[1, 1])
 
     # (a) peak thermal margins
-    rows_a = [('Wang et al. (2026), Fig. 9 as published', None),
-              ('Wang Eqs. (8)–(12), NRL $\\ln\\Lambda$', 'wang_eqs_nrl'),
+    rows_a = [('Wang et al. (2027), Fig. 9 as published', None),
+              ('Wang Eqs. (8)–(13), NRL $\\ln\\Lambda$', 'wang_eqs_nrl'),
               ('standard electron balance (this work)', 'standard')]
     for yi, (lab, model) in enumerate(rows_a):
         y = len(rows_a) - 1 - yi
         if model is None:
-            axa.plot([WANG_FIG9[2][1]], [y], 'o', mfc='white', mec=COL['wang'], mew=1.6, ms=8, zorder=3)
+            axa.plot([max(r for _, r in WANG_FIG9)], [y], 'o', mfc='white', mec=COL['wang'],
+                     mew=1.6, ms=8, zorder=3)
             continue
         for k, xs in enumerate(('TB', 'wang', 'NS')):
             dy = (k - 1) * 0.16
             if model == 'standard':
                 r = [c for c in corr if c['cross_section'] == xs and float(c['res_0p6MeV_change']) == 0.0
-                     and c['lnL'] == 'nrl'][0]
+                     and c['lnL'] == 'nrl' and c['alpha_e'] == 'stix' and c['no_4p7MeV'] == '0'][0]
                 v = float(r['peak_margin'])
                 if xs == 'wang':
                     lo = float([c for c in corr if c['cross_section'] == 'wang'
                                 and float(c['res_0p6MeV_change']) < 0][0]['peak_margin'])
                     hi = float([c for c in corr if c['cross_section'] == 'wang'
                                 and float(c['res_0p6MeV_change']) > 0][0]['peak_margin'])
+                    # (only the +-10% resonance rows have a nonzero res change)
                     axa.plot([lo, hi], [y + dy, y + dy], '-', color=COL[xs], lw=2, zorder=2)
             else:
                 v = float([e for e in exch if e['model'] == model and e['cross_section'] == xs][0]['peak_margin'])
@@ -500,7 +548,7 @@ def task_figure(out):
     axa.set_ylim(-0.5, 2.6)
     axa.set_xlabel('peak thermal $P_\\mathrm{fus}/P_\\mathrm{brems}$ (Maxwellian ions)', color=INK2)
     axa.grid(axis='x', color=GRID, lw=0.6, zorder=0)
-    axa.legend(frameon=False, fontsize=8, loc='lower right', ncol=3, handletextpad=0.2)
+    axa.legend(frameon=False, fontsize=8, loc='upper left', ncol=3, handletextpad=0.2)
     axa.set_title('(a)', loc='left', fontsize=10, color=INK)
 
     # (b) Shapley ledger, Wang Eqs. (NRL lnL) -> standard physics (Wang cross section)
