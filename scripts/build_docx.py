@@ -4,12 +4,13 @@ build_docx.py — render docs/manuscript_draft.md into a formatted, figure-embed
 Word document docs/manuscript_draft.docx (US Letter), faithfully (content
 unchanged; only formatting + embedded images).
 
-Five figures embedded from figures/ at their captions:
+Six figures embedded from figures/ at their captions (FIG_MAP below):
   Fig 1 -> cross_section_comparison.png
-  Fig 2 -> sensitivity_2d.png
-  Fig 3 -> montecarlo_hist.png
-  Fig 4 -> pulsed_timeseries.png + pulsed_Gmap.png
-  Fig 5 -> radial_profiles.png + radial_Pnet_maps.png
+  Fig 2 -> margin_ledger.png
+  Fig 3 -> kinetic_shape.png
+  Fig 4 -> montecarlo_hist.png + sobol_indices.png
+  Fig 5 -> pulsed_timeseries.png + pulsed_Gmap.png
+  Fig 6 -> radial_profiles.png + radial_Pnet_maps.png
 """
 import os
 import re
@@ -30,7 +31,7 @@ FIGDIR = os.path.join(ROOT, 'figures')
 FIG_MAP = {
     '1': ['cross_section_comparison.png'],
     '2': ['margin_ledger.png'],
-    '3': ['sensitivity_2d.png'],
+    '3': ['kinetic_shape.png'],
     '4': ['montecarlo_hist.png', 'sobol_indices.png'],
     '5': ['pulsed_timeseries.png', 'pulsed_Gmap.png'],
     '6': ['radial_profiles.png', 'radial_Pnet_maps.png'],
