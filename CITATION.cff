@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: If you use this code, please cite it as below.
+title: "pB11-kinetic-ignition: ignition margin and gain limit of thermal proton-boron-11 plasmas"
+type: software
+authors:
+  - family-names: Süzek
+    given-names: Mehmet Enes
+    affiliation: Department of Internal Medicine, Afyonkarahisar Health Sciences University, Türkiye
+    orcid: https://orcid.org/0009-0006-7825-6809
+version: "3.0"
+doi: 10.5281/zenodo.20080162
+license: MIT
+repository-code: https://github.com/msyrt-sys/pB11-kinetic-ignition
+abstract: >-
+  Code and data for the manuscript "Ignition margin and gain limit of thermal proton-boron-11 plasmas with
+  self-consistent alpha particles". The code is released under the MIT License. Data from other publications are listed
+  in THIRD_PARTY_NOTICES.md.
+keywords:
+  - proton-boron-11 fusion
+  - ignition
+  - bremsstrahlung
+  - alpha particles
+  - Fokker-Planck equation
