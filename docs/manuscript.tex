@@ -4,468 +4,596 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{graphicx}
-\usepackage{bm}
 \usepackage{url}
 \urlstyle{tt}
-\Urlmuskip=0mu plus 1mu\relax  % let \path break long filenames at / _ . in the narrow column
+\Urlmuskip=0mu plus 1mu\relax
 \graphicspath{{../figures/}{figures/}}
+
+\newcommand{\pB}{p--$^{11}$B}
+\newcommand{\Pext}{P_{\mathrm{ext}}}
+\newcommand{\tauE}{\tau_E}
+\newcommand{\tauash}{\tau_{\mathrm{ash}}}
 
 \begin{document}
 
-\title{Modeling choices that decide thermal proton--boron-11 ignition: a reproducible margin ledger and a global sensitivity analysis of net-power routes}
+\title{Ignition margin and gain limit of thermal proton--boron-11 plasmas with self-consistent alpha particles}
 
 \author{Mehmet Enes S\"uzek}
-\thanks{ORCID: 0009-0006-7825-6809}
-\email{zzenfal97@gmail.com}
+\thanks{\raggedright ORCID: 0009-0006-7825-6809}
+\email{\mbox{zzenfal97@gmail.com}}
 \affiliation{Department of Internal Medicine, Faculty of Medicine, Afyonkarahisar Health Sciences University, 03200 Afyonkarahisar, T\"urkiye}
 
-\date{\today}
+\date{26 December 2026}
 
 \begin{abstract}
-Assessments of thermonuclear proton--boron-11 (p-$^{11}$B) ignition report peak fusion-to-bremsstrahlung ratios within a few percent to about 10\% of unity, so their verdicts hinge on modeling choices that are rarely compared directly. We construct a reproducible margin ledger: a zero-dimensional thermal model in which every choice in the electron energy balance is a switch, with differences attributed by Shapley decomposition. With the Braginskii electron--ion energy exchange, the Coulomb logarithm evaluated at the plasma conditions ($\approx 19.7$), relativistic bremsstrahlung and exchange corrections, and classical alpha slowing-down, the peak Maxwellian ratio is 0.967, 0.805, and 0.779 for the Tentori--Belloni, Wang, and Nevins--Swain cross sections: no modern evaluation reaches thermal ignition. The exchange rate matters as much as the cross section: halving it raises the Wang ratio to 0.995, and Coulomb logarithms of 15--20 span 0.80--0.87. The electron balance of a recently published evaluation, re-implemented with the same Coulomb logarithm, gives 0.847 rather than the published 1.10, and no exchange strength reproduces the published temperature dependence. Against a Maxwellian of the same mean energy, a Fokker--Planck alpha-driven proton tail raises the peak ratio by at most 3\% (Wang 0.823); larger apparent gains are bulk proton heating. For a four-term net-power budget, a Sobol$'$ analysis attributes 81\% of the variance (total index) to $T_e/T_i$ and under 1\% to channeling and drive efficiencies; under strict recirculation accounting the global maximum for the Wang cross section is $-0.21$, and a positive budget would require a channeling efficiency of at least 0.67. Transient and one-dimensional treatments agree.
+Published power balances of thermal proton--boron-11 plasmas disagree on whether the fusion power $P_F$ can exceed the bremsstrahlung power $P_B$. We compute the steady balance of a homogeneous plasma for three evaluated cross sections. For pure fuel at an ion density of $10^{14}$~cm$^{-3}$, the largest $P_F/P_B$ is 0.967 (Tentori--Belloni), 0.805 (Wang \textit{et al.}), and 0.779 (Nevins--Swain), which excludes a burn without external heating. The alpha particles that the reactions sustain, calculated from their kinetic equation, lower these values to 0.913, 0.767, and 0.747. A steady burn without external heating must also replace the thermal energy of exhausted particles, which requires $P_F/P_B\approx1.4$ with cold neutral fuel; the fusion power is too small by factors of 1.6--1.9. Without heat recovery, the gain (fusion over external heating power) at this density cannot exceed about 2.6, 1.7, and 1.6, or 4.1, 2.2, and 2.1 if the fuel enters ionized, even with perfect confinement and immediate removal of thermalized alphas. Protons scattered by alphas do not close the gap: in a nonlinear Fokker--Planck calculation with nuclear scattering, they change $P_F$ by less than 1\% at fixed mean proton energy. Published ratios of 1.01--1.09 are reproduced to within 5\% (two below unity) with their stated assumptions, such as a constant Coulomb logarithm, little or no alpha heating of the electrons, or a fusion power raised by 10\% for nonthermal protons. With our Coulomb logarithm, the equations printed by Wang \textit{et al.}\ give 0.847; their published 1.095 corresponds to a constant electron-to-ion temperature ratio.
 \end{abstract}
 
-\keywords{proton--boron-11 fusion; aneutronic fusion; thermonuclear ignition; bremsstrahlung; electron--ion energy exchange; Coulomb logarithm; global sensitivity analysis; alpha channeling}
+\keywords{proton--boron-11 fusion; ignition; bremsstrahlung; alpha particles; ion--electron energy exchange; Fokker--Planck equation}
 
 \maketitle
 
 \section{Introduction}
 
-The aneutronic proton--boron-11 reaction, p~$+~^{11}$B~$\to 3\alpha + 8.68$~MeV, is attractive for fusion energy because it releases its energy almost entirely in charged particles and produces no primary neutrons. Its drawback is equally well known: the reactivity peaks near 600~keV and the bremsstrahlung radiated by the high-$Z$, high-temperature electrons is comparable to the fusion power, so that thermal p-$^{11}$B operates at best near the boundary of net energy production.\cite{put} Beam-driven p-$^{11}$B fusion has nonetheless been measured in a magnetically confined plasma.\cite{magee}
+The reaction p~$+$~$^{11}$B~$\to3\alpha$ releases 8.68~MeV in charged particles and consumes stable, abundant nuclei. Its cross section has its main maximum near 0.6~MeV in the center-of-mass frame, so that a thermal plasma must reach ion temperatures $T_i$ of about 300~keV. At the electron temperatures that accompany such ions, and because of the high charge of boron, the bremsstrahlung power density $P_B$ is comparable with the fusion power density $P_F$.\cite{riderphd,rider,put} Whether a thermal plasma could sustain its own burn therefore depends on whether $P_F/P_B$ exceeds unity, and by how much. An early study of magnetic confinement was pessimistic because of the synchrotron radiation,\cite{moreau} and a later review of the confinement requirements concluded that bremsstrahlung prevents ignition and drew attention to the accumulation of thermalized alphas (ash).\cite{nevins98} The question has gained interest since fusion reactions of energetic protons with boron were measured in a magnetically confined plasma.\cite{magee}
 
-Recent work has revisited that boundary from several directions. Re-evaluations of the fusion cross section\cite{tb,wang} revise the reactivity relative to the long-standing Nevins--Swain parameterization,\cite{ns} following new evaluations and measurements;\cite{sw,maz} kinetic effects---suprathermal proton tails sustained by slowing-down alpha particles, and the nuclear enhancement of large-angle alpha--proton scattering\cite{bel}---have been invoked to raise the fusion rate above its Maxwellian value;\cite{put} and alpha channeling has been proposed to redirect alpha power into protons, including hybrid fast--thermal schemes in which waves sustain the reactive tail.\cite{ochs22,kolmes22} The published verdicts differ. Putvinski \textit{et al.} find fusion power exceeding bremsstrahlung by about 3\% with a kinetic fusion rate,\cite{put} a result reproduced by Ochs \textit{et al.} at 2.8\%;\cite{ochs22} Wang \textit{et al.} report a Maxwellian ratio of about 1.10 and conclude that bremsstrahlung does not preclude ignition.\cite{wang} Other recent analyses have examined the radiation limit on the energy gain,\cite{chirkov} Rider's recirculating-power constraint for non-thermal steady states,\cite{liu25} ash accumulation,\cite{ochs25} and inertial and dense-plasma routes;\cite{baal,ochs26,moro,ahmad} most reach more restrictive conclusions.
+Published values of this ratio disagree. For Maxwellian ions, Rider found 0.53 with a Coulomb logarithm of 20,\cite{riderphd} Chirkov and Kazakov 0.79--1.02 for several assumptions about confinement and cross section,\cite{chirkov} Liu \textit{et al.}\ 1.09,\cite{liu25} and Wang \textit{et al.}, with a new evaluation of the cross section, 1.095.\cite{wang} Putvinski \textit{et al.}\ obtained 1.03 near 300~keV after a nonthermal proton distribution had raised the fusion power by about 10\%,\cite{put} and Ochs \textit{et al.}, who represented this increase by a fitted factor, also obtained 1.03.\cite{ochs22} The conclusions differ as well. Putvinski \textit{et al.}\ regard ignition as marginal but operation at high gain as possible,\cite{put} Moustaizis \textit{et al.}\ predict a self-sustained burn at magnetic-fusion density as a result of alpha heating and a related avalanche effect,\cite{moust} and Wang \textit{et al.}\ conclude that bremsstrahlung does not preclude \pB\ fusion,\cite{wang} whereas studies of inertial and dense-pinch plasmas reach more pessimistic conclusions.\cite{baal,ochs26,moro}
 
-Because all of these numbers lie close to unity, the verdict is decided by choices in the electron energy balance---the electron--ion exchange rate and its Coulomb logarithm, relativistic corrections, the share of alpha power deposited in electrons, the bremsstrahlung formula, the fuel mix---as much as by the cross section. These choices are rarely stated side by side, and a difference of a few percent in any of them can move a published margin across threshold.
+These values do not settle the question, for three reasons. First, they combine different cross sections with different Coulomb logarithms, radiation formulas, alpha-heating assumptions, and fuel mixtures. Second, most of them refer to fuel without alpha particles. A burning plasma contains at least the alphas that are slowing down in it, and these alphas and their electrons increase the bremsstrahlung. Moreover, $P_F=P_B$ is not the condition of a steady burn: the alphas must be exhausted, and they carry thermal energy out of the plasma.\cite{ochs22} Third, the increase of the fusion power by the fusion alphas is uncertain. A Fokker--Planck calculation of 1973 with the cross sections of that time gave 5--15\%\cite{weaver} (as quoted in Ref.~\onlinecite{borscz}), Putvinski \textit{et al.}\ obtained about 10\%,\cite{put} and later studies adopted this value as a multiplier.\cite{ochs22,ochs26}
 
-This paper makes four contributions. (i) A \textbf{margin ledger}: a thermal model in which each choice is an explicit switch, used to reproduce published results where possible and to attribute differences between configurations with an order-independent Shapley decomposition (Secs.~II.C--D, III.A--B). (ii) \textbf{Standard-physics thermal margins} for three cross-section evaluations, including the measured $\sim$10\% uncertainty of the dominant 0.6~MeV resonance.\cite{wang,maz} (iii) A \textbf{kinetic test} that separates the change of distribution shape from bulk heating of the protons, with the alpha--proton nuclear elastic factor taken from a phase-shift parameterization or from evaluated data (Secs.~III.C--D). (iv) A \textbf{global sensitivity analysis} and a \textbf{requirement frontier} for a four-term net-power budget that charges the drive and recirculation costs of any non-equilibrium enhancement,\cite{rider} with transient and one-dimensional checks (Secs.~III.E--F). All code and data are released.
+In this paper, we compute the power balance with the same plasma model for three evaluations of the cross section. We add the alpha population that the reactions sustain, obtained from its kinetic equation, and the energy carried by the exhaust. This yields a limit on the gain $P_F/\Pext$, where $\Pext$ is the external heating power. We recalculate the published ratios from 0.79 to 1.095 with their stated assumptions and identify the assumptions that raise them. We recompute the increase of the fusion power by nonthermal protons with a nonlinear Fokker--Planck equation that keeps the mean proton energy fixed. Finally, we estimate how much heat would have to be recovered from the electrons and how pulsed operation and a nonuniform temperature affect the balance.
 
-\section{Methods}
+Parts of this analysis have precedents. The role of the Coulomb logarithm was shown in Refs.~\onlinecite{riderphd}, \onlinecite{liu25}, and \onlinecite{hay}. Rider\cite{riderphd} found for D--T, D--D, and D--$^3$He plasmas that the reactivity depends mainly on the mean ion energy and only weakly on the shape of the distribution, and Kong \textit{et al.}\cite{kong} and Liu \textit{et al.}\cite{liu26} compared proton distributions of equal mean energy for \pB. Chirkov and Kazakov\cite{chirkov} estimated the density of the alphas that are slowing down, and Ochs \textit{et al.}\cite{ochs25} calculated that of thermalized alphas for an imposed confinement time. The thermal energy carried away by the alphas was included in Refs.~\onlinecite{ochs22} and \onlinecite{ochs25}, and the breakeven condition of a power plant whose plasma is heated externally was given in Refs.~\onlinecite{ochs25} and \onlinecite{ochs24}. Vovkivsky and Chirkov\cite{vovk} studied an externally driven burn with fuel supply and reported gains of about 5 near $n_p\tau=10^{15}$~cm$^{-3}$~s, where $n_p$ is the proton density and $\tau$ the confinement time; in that work, a relative drift of protons and boron can triple the gain. Here we obtain the alpha distribution from its kinetic equation together with the electron balance and add the energy of the exhausted electrons. To our knowledge, an upper limit on the gain of a steady thermal burn that includes the energy of both the exhausted alphas and the electrons has not been given, and the increase of the fusion power by the fusion alphas has not been tested with a nonlinear collision operator and present cross sections at fixed mean proton energy.
 
-\subsection{Three cross sections, one integrator}
+The main results hold for steady, homogeneous, optically thin plasmas with isotropic distributions and without synchrotron losses. Plasmas in which external power sustains a population of fast protons or a relative drift of protons and boron,\cite{vovk} or in which waves transfer the alpha energy to protons,\cite{ochs22,kolmes22} are outside this scope.
 
-We evaluate the Maxwellian reactivity
+\section{Model}
+
+\subsection{Cross sections and reactivity}
+
+We use three parameterizations of the cross section $\sigma$ as a function of the center-of-mass energy $E$: those of Tentori and Belloni (TB),\cite{tb} Wang \textit{et al.},\cite{wang} and Nevins and Swain (NS).\cite{ns} Below 3.5~MeV, TB fits the data of Sikora and Weller\cite{sw} to within about 10\%; these data were used in Refs.~\onlinecite{put} and \onlinecite{ochs22}. Wang \textit{et al.}\ adopted later measurements\cite{maz} instead; their cross section is 14--31\% smaller than TB between 0.5 and 1.2~MeV. All three have the form $\sigma=[S(E)/E]\exp[-(E_G/E)^{1/2}]$ with the astrophysical factor $S(E)$ and the Gamow energy $E_G=22.59$~MeV, include the narrow resonance at 148~keV, and are integrated in the same way to give the Maxwellian reactivity
 \begin{equation}
-\langle\sigma v\rangle(T)=\sqrt{\frac{8}{\pi\mu}}\,(k_BT)^{-3/2}\int_0^{\infty} E\,\sigma(E)\,e^{-E/k_BT}\,dE,
+\langle\sigma v\rangle=\left(\frac{8}{\pi\mu}\right)^{1/2}\!T_i^{-3/2}\int_0^\infty\!E\,\sigma(E)\,e^{-E/T_i}\,dE ,
 \label{eq:reactivity}
 \end{equation}
-with $E$ the center-of-mass energy and $\mu$ the p-$^{11}$B reduced mass ($\mu c^2 = 859.5$~MeV), for three astrophysical-$S$-factor parameterizations evaluated through the \textbf{same} integrator and the same Gamow form $\sigma(E) = [S(E)/E]\exp(-\sqrt{E_G/E})$, $E_G = 22.589$~MeV:
-\begin{itemize}
-\item \textbf{Tentori--Belloni 2023 (TB)}\cite{tb} --- Table~1 ``this work'' column, three energy segments with bare-amplitude Breit--Wigner resonances; below 3.48~MeV the fit is based on the Sikora--Weller data set,\cite{sw} so TB stands in here for the Sikora--Weller cross section used in Refs.~\onlinecite{put,ochs22};
-\item \textbf{Wang et al.\ 2027 (Wang)}\cite{wang} --- Table~1 of that work, five resonances including the 4.7~MeV structure (removing it changes the thermal margin by $<$0.1\%), the 148~keV narrow resonance retained;
-\item \textbf{Nevins--Swain 2000 (NS)}\cite{ns} --- the ``Nevins and Swain'' reference column of TB Table~1, evaluated identically.\cite{noteNS}
-\end{itemize}
-All energies are kept in the center-of-mass frame throughout the reactivity integral; the laboratory$\leftrightarrow$CM conversion ($E_\mathrm{lab} = E_\mathrm{cm}\cdot 12/11$ for a proton on a boron nucleus) enters only in the kinetic (lab-frame distribution) calculation of Sec.~II.E.
+where $\mu$ is the reduced mass and temperatures are in energy units. The integration extends to 9.76~MeV for TB and Wang \textit{et al.}\ and to 3.5~MeV, the end of its range, for NS.
 
-\subsection{Reactivity benchmark}
+Figure~\ref{fig:xsec} and Table~\ref{tab:reactivity} show the results. Between 80 and 500~keV, the TB integral agrees with the analytic fit of Ref.~\onlinecite{tb} within 0.5\%. The NS integral exceeds the analytic reactivity fit of Ref.~\onlinecite{ns} by 3.7\% at 300~keV and by 9\% at 500~keV, the upper end of the range of this fit; we use the integral, so that our ratios TB/NS are smaller than those given in Ref.~\onlinecite{tb}. At 300~keV, about 80\% of the reactions occur between 0.4 and 1.0~MeV, that is, in the main resonance. Its maximum is 1.41~b (TB), 1.10~b (Wang \textit{et al.}), and 1.20~b (NS). A recent measurement gives a still lower value of about 0.7~b.\cite{taskaev,bikchurina} The strength of this resonance is therefore the dominant nuclear uncertainty.
 
-Table~\ref{tab:reactivity} reports $\langle\sigma v\rangle(T)$ for the three parameterizations from 100 to 600~keV. At 300~keV, \textbf{TB $=4.37\times10^{-16}$, Wang $=3.63\times10^{-16}$, NS $=3.52\times10^{-16}$~cm$^3$/s}. The TB/Wang ratio is nearly flat at $\sim$1.20; the TB/NS ratio rises from 1.24 (300~keV) to 1.45 (600~keV). The TB curve agrees with the original Tentori--Belloni tabulation to within 0.4\%, the Wang curve agrees with the reactivity plotted in Ref.~\onlinecite{wang} to within the reading accuracy of that figure ($\sim$1\% at 300 and 400~keV), and the parameterized cross sections reproduce the measured $^{11}$B(p,$\alpha$) $S$-factor.\cite{stave} Our NS reactivity, obtained by direct $S$-factor integration, lies 3.9--11.4\% above the widely-used NS-2000 analytic fit over 300--600~keV.\cite{noteNS} Figure~\ref{fig:xsec} shows $\sigma(E)$ and $\langle\sigma v\rangle(T)$ for all three. Decomposing the reactivity integrand by energy band, 72\% of the TB--Wang difference at 300~keV (14.8 of 20.6 percentage points) arises between 500 and 800~keV, i.e.\ from the 0.6~MeV resonance whose measured strength is uncertain at the $\sim$10\% level.\cite{wang,maz}
+\begin{figure}
+\includegraphics[width=\columnwidth]{fig1_cross_sections.pdf}
+\caption{(a) Cross section of the \pB\ fusion reaction as a function of the center-of-mass energy and (b) its Maxwellian reactivity, for the parameterizations of Tentori and Belloni (TB), Wang \textit{et al.}, and Nevins and Swain (NS).}
+\label{fig:xsec}
+\end{figure}
 
-\begin{table}[b]
-\caption{Maxwellian reactivity $\langle\sigma v\rangle(T)$ ($10^{-16}$~cm$^3$/s), identical integrator. CM-frame energy; $E_G = 22.589$~MeV; bare-amplitude Breit--Wigner $S$-factor; trapezoidal integration from 0.5~keV to 9.76~MeV on 10\,499 nodes ($\sigma_\mathrm{NS} = 0$ above its 3.5~MeV validity bound); extending the upper limit to 15~MeV, quadrupling the nodes, or adaptive quadrature changes $\langle\sigma v\rangle(300~\mathrm{keV})$ by $\le 1.1\times10^{-6}$ relative. Numerical $\sigma(E)$ in Table~\ref{tab:sigmaE}; full 100--600~keV table at 50-keV resolution in the released CSV.}
+\begin{table}
+\caption{Maxwellian reactivity in $10^{-16}$~cm$^3$~s$^{-1}$ for the cross sections of Tentori and Belloni (TB), Wang \textit{et al.}, and Nevins and Swain (NS), and ratios.}
 \label{tab:reactivity}
 \begin{ruledtabular}
 \begin{tabular}{cccccc}
-$T$ (keV) & TB 2023 & Wang 2027 & NS 2000 & TB/Wang & TB/NS \\
+$T_i$ (keV) & TB & Wang & NS & TB/Wang & TB/NS \\
 \colrule
-100 & 0.704 & 0.628 & 0.630 & 1.121 & 1.117 \\
-200 & 2.948 & 2.476 & 2.471 & 1.190 & 1.193 \\
-300 & 4.374 & 3.628 & 3.516 & 1.206 & 1.244 \\
-400 & 5.132 & 4.274 & 3.941 & 1.201 & 1.302 \\
-500 & 5.604 & 4.724 & 4.084 & 1.186 & 1.372 \\
-600 & 5.957 & 5.109 & 4.105 & 1.166 & 1.451 \\
+100 & 0.703 & 0.628 & 0.630 & 1.12 & 1.12 \\
+200 & 2.948 & 2.476 & 2.471 & 1.19 & 1.19 \\
+300 & 4.374 & 3.628 & 3.516 & 1.21 & 1.24 \\
+400 & 5.132 & 4.274 & 3.941 & 1.20 & 1.30 \\
+500 & 5.604 & 4.724 & 4.084 & 1.19 & 1.37 \\
+600 & 5.957 & 5.109 & 4.105 & 1.17 & 1.45 \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\begin{figure*}
-\centering
-\includegraphics[width=\textwidth]{cross_section_comparison.pdf}
-\caption{p-$^{11}$B fusion cross section $\sigma(E)$ (a) and Maxwellian reactivity $\langle\sigma v\rangle(T)$ (b) for the Tentori--Belloni 2023, Wang 2027, and Nevins--Swain 2000 parameterizations, all evaluated through the identical reactivity integrator. At 300~keV the reactivities are 4.37, 3.63, and $3.52\times10^{-16}$~cm$^3$/s.}
-\label{fig:xsec}
-\end{figure*}
+\subsection{Pure fuel}
+\label{sec:fuel}
 
-\subsection{Electron energy balance}
-
-Local power densities (W/cm$^3$) are computed explicitly for Maxwellian ions at a common temperature $T_i$ (protons and boron) and electrons at $T_e$.
-
-\textit{Fusion:} $P_F = n_p n_B \langle\sigma v\rangle(T_i)\,Q$, $Q = 8.68$~MeV (all charged).
-
-\textit{Bremsstrahlung:} the NRL classical form with the Svensson relativistic correction,\cite{put,sven} $P_B = 5.34\times10^{-31}\,n_e^2 Z_\mathrm{eff}\sqrt{T_e}\,g(x)$, $x = T_e/m_ec^2$, where $g(x) = 1 + 1.78x^{1.34} + 2.12x(1 + 1.1x + x^2 - 1.25x^{2.5})/Z_\mathrm{eff}$ contains the e--i and e--e relativistic terms. The coefficient is evaluated in mixed practical units ($n_e$ in cm$^{-3}$, $T_e$ in keV, $P_B$ in W/cm$^3$); it is the standard NRL classical value,\cite{nrl} equivalent to $1.69\times10^{-32}$ for $T_e$ in eV ($n_e$ in cm$^{-3}$, $P_B$ in W/cm$^3$) and to $1.69\times10^{-38}$ in SI units ($n_e$ in m$^{-3}$, $T_e$ in eV, $P_B$ in W/m$^3$). The correction was cross-checked against the recent analytical fit of Xie.\cite{xie} The ledger also implements the Rider form used in Ref.~\onlinecite{wang}, $5.172\times10^{-31}\,n_e^2\sqrt{T_e}\,\{Z_\mathrm{eff}[1 + 0.7936x + 1.874x^2] + (3/\sqrt{2})x\}$ in the same units.\cite{rider} $Z_\mathrm{eff}$ and $n_e$ follow a single ash-inclusive definition $n_e = n_p + Z_B n_B + Z_\alpha n_\alpha$, $Z_\mathrm{eff} = \sum_i n_i Z_i^2/n_e$.
-
-\textit{Electron--ion energy exchange:} the Braginskii rate,\cite{brag,nrl}
+The plasma has the fuel-ion density $n_i=n_p+n_B$, the boron fraction $f_B=n_B/n_i$, a common ion temperature $T_i$, and the electron temperature $T_e$. All ions are fully ionized, so that the electron density is $n_e=n_p+5n_B$ and the effective charge is $Z_\mathrm{eff}=(n_p+25n_B)/n_e$. The fusion power density is $P_F=n_pn_B\langle\sigma v\rangle Q$ with the reaction energy $Q=8.682$~MeV. For the bremsstrahlung we use the formula of Ref.~\onlinecite{nrl} with the relativistic corrections of Svensson,\cite{sven} as in Ref.~\onlinecite{put},
 \begin{equation}
-\begin{aligned}
-P_{ie} &= \sum_{i=p,B} 3\,\frac{m_e}{m_i}\,\frac{n_e}{\tau_{ei}}\,(T_i - T_e)\,R(x),\\
-\frac{1}{\tau_{ei}} &= \frac{4\sqrt{2\pi}\,n_i Z_i^2 e^4 \ln\Lambda}{3\,m_e^{1/2}\,T_e^{3/2}},
-\end{aligned}
+\begin{split}
+P_B={}&5.34\times10^{-31}\,n_e^2T_e^{1/2}\bigl[Z_\mathrm{eff}(1+1.78x^{1.34})\\
+&+2.12x(1+1.1x+x^2-1.25x^{2.5})\bigr],
+\end{split}
+\label{eq:brems}
+\end{equation}
+where $x=T_e/m_ec^2$, $P_B$ is in W~cm$^{-3}$, $n_e$ in cm$^{-3}$, and $T_e$ in keV. The last term in the brackets describes electron--electron bremsstrahlung.
+
+The ions heat the electrons by collisions; the power density of this ion--electron exchange is\cite{brag,nrl,put}
+\begin{equation}
+\begin{split}
+P_{ie}&=\sum_j\frac{3m_e}{m_j}\frac{n_e}{\tau_{ej}}\,(T_i-T_e)\,R(x),\\
+\frac1{\tau_{ej}}&=\frac{4\sqrt{2\pi}\,n_jZ_j^2e^4\ln\Lambda}{3m_e^{1/2}T_e^{3/2}},\\
+R(x)&=\left(\frac{\pi x}{2}\right)^{1/2}\frac{1+2x+2x^2}{e^{1/x}K_2(1/x)},
+\end{split}
 \label{eq:exchange}
 \end{equation}
-with Putvinski's relativistic enhancement $R(x)$\cite{put} ($R = 1.09$ at $T_e = 150$~keV); this is the rate of Eq.~(A6) of Ref.~\onlinecite{ochs22}.
+in Gaussian units, where the sum runs over protons and boron, $R$ is a relativistic correction, and $K_n$ are modified Bessel functions of the second kind. At $T_e=165$~keV, $R=1.10$. The Coulomb logarithm is $\ln\Lambda=24-\ln(n_e^{1/2}/T_e)$ with $T_e$ in eV;\cite{nrl} at the maximum of $P_F/P_B$ it is 19.7 for $n_i=10^{14}$~cm$^{-3}$ and 15.0 for $10^{18}$~cm$^{-3}$.
 
-\textit{Coulomb logarithm:} $\ln\Lambda = 24 - \ln(n_e^{1/2}/T_e[\mathrm{eV}])$,\cite{nrl} evaluated at the local $n_e$ and $T_e$ ($\approx 19.7$ at the thermal optimum for $n_i = 10^{14}$~cm$^{-3}$).
-
-\textit{Alpha heating of electrons:} the classical slowing-down partition\cite{stix} for an alpha of mean birth energy $E_0 = Q/3 = 2.894$~MeV, with critical energy $E_c = 14.8\,A_\alpha T_e\,[\sum_j n_j Z_j^2/(n_e A_j)]^{2/3}$ and electron fraction $f_{\alpha e} = 1 - (E_c/E_0)\int_0^{E_0/E_c} du/(1 + u^{3/2})$ ($f_{\alpha e} = 0.075$ at $T_e = 165$~keV). Ref.~\onlinecite{wang} instead adopts a fixed $f_{\alpha e} = 0.05$;\cite{chirkov} this choice changes the margin by less than 1\% (Table~\ref{tab:ledger}).
-
-\textit{Self-consistent $T_e$} follows from the steady electron balance $P_{ie} + f_{\alpha e} P_F = P_B$. The thermal margin $M = P_F/P_B$ is maximized over $T_i \in [100, 700]$~keV and the boron fraction $f_B = n_B/(n_p + n_B) \in [0.05, 0.30]$. The ion density is $n_i = 10^{14}$~cm$^{-3}$; $M$ is density-independent except through $\ln\Lambda$.
-
-\subsection{The margin ledger}
-
-The thermal model of Sec.~II.C is implemented with every choice as an independent switch: bremsstrahlung formula (NRL$\times$Svensson or Rider), exchange-rate multiplier $\kappa$ ($\kappa = 1$ for Braginskii), Coulomb logarithm (fixed value or NRL), relativistic factor $R(x)$ (on/off), alpha heating of electrons (none, a fixed fraction, or classical), fuel mix (fixed $f_B$ or optimized), energy per reaction, and the strength of individual resonances. Given two configurations $a$ and $b$ differing in a set $K$ of switches, the change $\ln M_b - \ln M_a$ of the peak margin is attributed to the individual switches by the Shapley value\cite{shap}
+For pure fuel, we neglect the density of the alphas but not their heating of the electrons, which receive the fraction
 \begin{equation}
-\phi_k = \sum_{S\subseteq K\setminus\{k\}} \frac{|S|!\,(|K|-|S|-1)!}{|K|!}\,\bigl[v(S\cup\{k\}) - v(S)\bigr],
-\label{eq:shapley}
+\begin{split}
+f_{\alpha e}&=1-\frac{E_c}{E_0}\int_0^{E_0/E_c}\!\frac{dy}{1+y^{3/2}},\\
+E_c&=59.2\,T_e\Bigl(\sum_j\frac{n_jZ_j^2m_u}{n_em_j}\Bigr)^{2/3}
+\end{split}
+\label{eq:stix}
 \end{equation}
-where $v(S)$ is $\ln M_\mathrm{peak}$ with the switches in $S$ set to configuration $b$. The decomposition is independent of the order in which switches are changed and sums exactly to the total change. To reproduce a published curve, the figure is rendered at $5\times$ resolution, calibrated on its tick labels, and read to $\pm 0.005$ in the ratio; the electron temperature implied by a published ratio is obtained by inverting the bremsstrahlung formula of that work at the corresponding fusion power.
-
-\subsection{Maxwell-preserving Fokker--Planck operator}
-
-The proton distribution is evolved with an isotropic, one-dimensional (speed) Fokker--Planck operator using the Trubnikov diffusion and friction coefficients for collisions with Maxwellian field protons and boron at $T_i$ and electrons at $T_e$ (a linearized, test-particle operator), an alpha contribution (Sec.~II.F), and a fusion burnout sink; the steady state $f_p$ is normalized to $n_p$. The diffusion/friction functionals are evaluated \textbf{directly at the cell half-points} rather than by linear averaging, so that a Maxwellian at the field temperature is a discrete steady state to rounding error (relative residual $\le 1.1\times10^{-16}$, versus $4\times10^{-10}$--$4\times10^{-6}$ with linear averaging). As in Ref.~\onlinecite{put}, the collision operator uses a single Coulomb logarithm, $\ln\Lambda = 17$, independently of the electron power balance; the electron temperature entering the operator is the self-consistent $T_e$ of Sec.~II.C. Table~\ref{tab:fpverify} (Appendix~\ref{app:fp}) collects the verification: particle conservation, relaxation of non-Maxwellian test functions to the field Maxwellian, and convergence of the enhancements defined below in grid resolution, velocity cutoffs, and $\ln\Lambda$ to $\le 1.5\times10^{-3}$ relative (the stage with the phase-shift nuclear factor changes by up to 3.3\% only when the upper cutoff is lowered from 5 to 4 thermal speeds).
-
-\textit{Shape-only enhancement.} The steady state need not have the mean energy of the $T_i$ Maxwellian: the alpha drive heats the protons and the electrons cool them, and this power flow is not part of the fixed-$T_i$ balance of Sec.~II.C. We therefore define the kinetic enhancement against a Maxwellian of the \textbf{same density and mean energy},
+of the birth energy $E_0=Q/3$, where $E_c$ is the critical energy, at which an alpha loses equal power to the ions and to the electrons, and $m_u$ is the atomic mass unit.\cite{stix} The electron temperature follows from the electron power balance
 \begin{equation}
-\mathrm{enh} \equiv \frac{P_F[f_p]}{P_F[f_M(T_\mathrm{eff})]}, \qquad T_\mathrm{eff} = \frac{m_p}{3 n_p}\int 4\pi v^4 f_p\, dv ,
+P_{ie}+f_{\alpha e}P_F=P_B .
+\label{eq:electrons}
 \end{equation}
-so that it measures the effect of the shape of the distribution alone. The ratio against the $T_i$ Maxwellian, $\mathrm{enh}_\mathrm{app} \equiv P_F[f_p]/P_F[f_M(T_i)]$, is reported alongside as the \textit{apparent} enhancement; it also contains the change of mean energy, that is, bulk heating or cooling of the protons whose cost the thermal balance does not charge.
+We maximize the ignition margin $M=P_F/P_B$ over $T_i$ and $f_B$. In an ignited plasma without other losses, the ions give to the electrons what they receive from the alphas, $P_{ie}=(1-f_{\alpha e})P_F$, and Eq.~(\ref{eq:electrons}) becomes $P_F=P_B$. Any further loss makes ignition more difficult: energy losses of the ions must be covered in addition to $P_{ie}$, and energy losses of the electrons lower $T_e$ and thereby increase $P_{ie}$. Hence $M\ge1$, with $M$ evaluated at the $T_e$ of Eq.~(\ref{eq:electrons}), is necessary for ignition, that is, for a burn without external heating.
 
-\subsection{Alpha drive and the alpha--proton nuclear elastic factor}
+\subsection{Fusion alphas and steady burn}
+\label{sec:alphas}
 
-The alpha population is represented by the classical slowing-down distribution\cite{put} with birth energy $Q/3 = 2.89$~MeV and density $n_\alpha/n_e$. It drives the protons through the Trubnikov coefficients of a Maxwellian alpha field with the same density and mean energy ($T_{\alpha,\mathrm{eff}} = m_\alpha\langle v^2\rangle/3$); replacing these by the full Rosenbluth integrals over the slowing-down distribution changes the shape-only enhancements of Table~\ref{tab:decomp} by $\le 0.23\%$ (the apparent ones by up to 4\%). Large-angle nuclear elastic scattering\cite{bel} multiplies both alpha coefficients by $F(v_p) = \langle d\sigma/dE_p\rangle_\mathrm{total}/\langle d\sigma/dE_p\rangle_\mathrm{Rutherford}$, averaged over the measured $3\alpha$ birth spectrum.\cite{stave} We evaluate $F$ in two ways (Appendix~\ref{app:F}): from a phenomenological phase-shift parameterization chosen to reproduce the angular structure in Ref.~\onlinecite{bel}, and from the SigmaCalc~2.0 evaluation of the $\alpha$--p elastic cross section.\cite{sigmacalc} The parameterization exceeds the evaluation by a median factor of 1.55 and locally by an order of magnitude, which makes $F$ 2--9 times larger at proton energies of 0.3--2~MeV; we take the SigmaCalc-based $F$ as the reference and keep the phase-shift $F$ as a high variant. \textbf{$F$ enters as a scanned sensitivity parameter}: the total factor, Coulomb part included, is multiplied by $F_\mathrm{scale} \in [0.5, 2]$, with the nominal operating point at $(n_\alpha/n_e, F_\mathrm{scale}) = (0.05, 1.0)$ and the conservative point at $(0.01, 0.5)$.
+The alphas have the density $n_\alpha$ and an isotropic velocity distribution $f_\alpha(v)$, with $\int f_\alpha\,d^3v=n_\alpha$, that satisfies the steady kinetic equation
+\begin{equation}
+\frac1{v^2}\frac{d}{dv}\left[v^2\left(D_\alpha\frac{df_\alpha}{dv}+A_\alpha f_\alpha\right)\right]+\frac{3P_F}{Q}\,s(v)=0 .
+\label{eq:alphas}
+\end{equation}
+The diffusion coefficient $D_\alpha$ and the drag $A_\alpha$ (positive when it slows the alphas down) describe collisions with Maxwellian electrons at $T_e$, including the factor $R$, and with Maxwellian protons and boron at $T_i$. We add the nuclear part of elastic scattering on protons (Appendix~\ref{app:palpha}) to the exact coefficients for Maxwellian field particles (Appendix~\ref{app:numerics}). Collisions with electrons have the $\ln\Lambda$ of Sec.~\ref{sec:fuel}. For collisions between ions, $\ln\Lambda=\ln(\lambda_D/b)$, where $\lambda_D$ is the Debye length of the fuel ions and their electrons. The length $b$ is the larger of $Z_1Z_2e^2/\mu u^2$ and $\hbar/2\mu u$, where $Z_1$ and $Z_2$ are the charge numbers, $\mu$ is the reduced mass, and $u^2=\langle v_1^2\rangle+\langle v_2^2\rangle$ is the mean square relative speed of the two species; for the alphas, $\langle v^2\rangle$ is that of an energy of 2~MeV.
 
-\subsection{Four-term net-power budget}
+The source $s(v)$ is normalized to one alpha, $\int s\,d^3v=1$. In the frame of the reacting pair, the three alphas share $Q+\bar E$, where $\bar E$ is the mean center-of-mass energy of the reacting pairs, calculated for each $T_i$ and cross section (0.58--0.67~MeV at the maxima found below for $n_i=10^{14}$~cm$^{-3}$). We adopt the common two-group approximation of the measured spectrum, two alphas near 4~MeV and one near 1~MeV,\cite{stave,bel} and place the groups at 4/9 and 1/9 of $Q+\bar E$ with assumed standard deviations of 350 and 550~keV. These widths and the thermal motion of the center of mass of the pair at the temperature $T_i$ are represented by an isotropic Gaussian spread of the velocities. For a group of energy $E_g$ and standard deviation $\delta E$, its variance in each direction is $[\frac13T_i+(\delta E)^2/2E_g]/m_\alpha$, and the central speed is chosen such that the mean energy is $E_g+\frac12T_i$. The three alphas thus carry $Q+\bar E+\frac32T_i$, as in Ref.~\onlinecite{put}; the last two terms are the kinetic energy that the reacting nuclei withdraw from the ions.
 
-The net-power study charges every loss channel, $P_\mathrm{net} = P_\mathrm{fus} - P_\mathrm{brems} - P_\mathrm{drive} - P_\mathrm{relax}$. The wave-drive cost of channeling a power $P_\mathrm{ch} = \eta_\mathrm{ch} P_\alpha$ ($\eta_\mathrm{ch}$ the channeling efficiency, $\eta_\mathrm{drive}$ the wave-drive efficiency, $P_\alpha$ the alpha power) is $P_\mathrm{drive} = (1/\eta_\mathrm{drive} - 1)P_\mathrm{ch}$. The recirculation splits as $P_\mathrm{relax} = P_\mathrm{relax,tail} + P_\mathrm{relax,dec}$: continuous re-driving of the wave-sustained suprathermal tail, $P_\mathrm{relax,tail} = f_\mathrm{tail}P_\mathrm{ch}$ (the tail thermalizes on the slowing-down time), plus a decoupling cost bracketed by two variants---(i) no-double-count, $P_\mathrm{relax,dec} = \max(0, P_{\alpha e} + P_{ie} - P_B)$, the electron-power excess over bremsstrahlung, which vanishes at the self-consistent $T_e$; and (ii) strict (Rider) accounting,\cite{rider} $P_\mathrm{relax,dec} = P_{ie}$, the full ion$\to$electron transfer treated as recirculating load. The tail fusion uses the cross section at its 600~keV (CM) peak, an upper bound. The budget additionally charges a synchrotron loss $P_\mathrm{sync} = \xi_\mathrm{sync}P_B$ and an impurity contribution to $n_e$ and $Z_\mathrm{eff}$ ($Z_\mathrm{imp} = 6$ or 26). Its nine continuous levers and their ranges are listed in Table~\ref{tab:levers}.
+Alphas that have slowed down to the energy $\frac32T_i$ are regarded as ash and are removed, that is, $f_\alpha=0$ at this energy; the 3--5\% of the alphas that are born below it also count as ash. The remaining alphas contribute $2n_\alpha$ to $n_e$ and $4n_\alpha$ to $n_eZ_\mathrm{eff}$, and they heat the electrons with the power density $P_{\alpha e}=4\pi m_\alpha\int v^3(D_e\,df_\alpha/dv+A_ef_\alpha)\,dv$, where $D_e$ and $A_e$ are the electron parts of $D_\alpha$ and $A_\alpha$. This power replaces $f_{\alpha e}P_F$ in Eq.~(\ref{eq:electrons}). Because ash is removed at once, $n_\alpha$ is the smallest alpha content of a plasma in which the alphas slow down to $\frac32T_i$.
 
-\subsection{Global sensitivity and requirement frontier}
+In a steady burn, each reaction must be followed by the removal of three thermalized alphas and by the supply of new fuel. If the alphas leave with the mean thermal energy of the ions and the new fuel is cold and neutral, so that six electrons are replaced as well, this costs the power density
+\begin{equation}
+\begin{split}
+P_x&=\frac{P_F}{Q}\left[\frac92T_i+6\bar E_e\right],\\
+\bar E_e&=m_ec^2\left[3x+\frac{K_1(1/x)}{K_2(1/x)}-1\right],
+\end{split}
+\label{eq:exhaust}
+\end{equation}
+where $\bar E_e$ is the mean kinetic energy of the electrons. We assume that the outflowing particles transfer none of this energy to the incoming fuel. The alpha part of $P_x$ was given in Refs.~\onlinecite{ochs22} and \onlinecite{ochs25}; Ref.~\onlinecite{ochs22} estimated it as 15.5\% of $P_F$ at 300~keV, noted that a thermonuclear burn cannot afford it, and pointed out that magnetic mirrors or alpha channeling could release the alphas at a lower energy. For cold neutral fuel, the electrons carry the larger part.
 
-Variance-based (Sobol$'$) indices of $Y = P_\mathrm{net}/P_\mathrm{brems}$ over the Table~\ref{tab:levers} box are computed with the design of Saltelli \textit{et al.}:\cite{sobol,salt} two $N\times d$ matrices $A$ and $B$ from the halves of a scrambled $2d$-dimensional Sobol$'$ sequence ($d = 9$, $N = 2^{15}$), the first-order index $S_i = \langle f(B)[f(A_B^i) - f(A)]\rangle/V$ and the total index $S_{T,i} = \langle [f(A) - f(A_B^i)]^2\rangle/(2V)$, with $A_B^i$ equal to $A$ except for column $i$ taken from $B$ and $V$ the variance of the pooled outputs; 95\% intervals are obtained by bootstrap over rows (300 resamples). The cost is $N(d + 2) \approx 3.6\times10^5$ evaluations per case. The global maximum of $Y$ over the box is found by bounded quasi-Newton polishing of the eight best points of a $2^{20}$-point Sobol$'$ sample. For the \textbf{requirement frontier}, each technology lever ($\eta_\mathrm{ch}$, $f_\mathrm{tail}$, $\eta_\mathrm{drive}$) is moved beyond its Table~\ref{tab:levers} ceiling toward its physical limit of 1 with all other levers free inside the box, and the value at which $\max Y = 0$ is located by bisection.
+If the thermal energy density $U=\frac32n_iT_i+n_e\bar E_e$ of the fuel ions and electrons is lost with the energy confinement time $\tauE$, the total balance is
+\begin{equation}
+P_F+\Pext=P_B+P_x+U/\tauE .
+\label{eq:total}
+\end{equation}
+The electron balance becomes $P_{ie}+P_{\alpha e}=P_B+P_{xe}+U_e/\tauE$, where $P_{xe}$ and $U_e$ are the electron parts of $P_x$ and $U$. The external power is assumed to heat the ions, which is the most favorable case, because heating the electrons would raise $T_e$ and thereby $P_B$. With
+\begin{equation}
+M_x=\frac{P_F}{P_B+P_x+U/\tauE},
+\label{eq:Mx}
+\end{equation}
+the gain is
+\begin{equation}
+G=\frac{P_F}{\Pext}=\frac{M_x}{1-M_x}.
+\label{eq:gain}
+\end{equation}
+A burn without external heating requires $M_x=1$. If $M_x<1$ for $\tauE\to\infty$, no confinement time suffices for this way of refueling, and Eq.~(\ref{eq:gain}) with $\tauE\to\infty$ gives the largest gain of a plasma whose ash is removed at once with the energy $\frac32T_i$ and whose electron temperature follows from the power balance. We refer to it as the gain limit. Different confinement times of ions and electrons or losses of fast alphas do not raise it: heat losses of the electrons lower $T_e$ and thereby increase $P_{ie}$, and lost fast alphas carry away more energy than their smaller density saves in radiation. For the steady burn, $M_x$ is maximized over $T_i$ and $f_B$. If the ash leaves with a finite confinement time $\tauash$, its density is $3(P_F/Q)\tauash$; we then include the ash in $n_e$, $Z_\mathrm{eff}$, and $P_{ie}$, but neither its ions nor its electrons in $U$, because their thermal energy is already contained in $P_x$.
 
-\subsection{Second implementation and use of AI tools}
+\subsection{Proton distribution at fixed mean energy}
+\label{sec:kinetic_model}
 
-\textit{Second implementation.} A second implementation (\path{validation/}) shares no code with the main pipeline: it uses SI units, its own $S$-factor code and adaptive quadrature, the Rider bremsstrahlung form, the Braginskii exchange without $R(x)$, and no alpha heating of electrons. On that configuration ($f_B = 0.15$) it reproduces the ledger engine to better than 0.01\% (peak ratios 1.0473, 0.8690, 0.8360 for TB, Wang, NS), and its own $4.2\times10^6$-sample strict scan finds no positive net-power sample; the ledger engine in turn reproduces the main pipeline's thermal optimum to $<$0.1\%. Because both implementations use the same physical inputs, this checks the implementation, not the physical assumptions.
+The fusion alphas give about half of the fusion power to the protons. To find out whether this changes the reaction rate, we solve for the isotropic proton distribution $f(v)$:
+\begin{multline}
+\frac1{v^2}\frac{d}{dv}\left[v^2\left(D\frac{df}{dv}+Af\right)\right]+\mathcal B[f]-\nu_Ff\\
++\frac{P_F}{Qn_p}f_M-\frac{\nu_H}{2v^2}\frac{d}{dv}(v^3f)=0 .
+\label{eq:protons}
+\end{multline}
+The coefficients $D$ and $A$ contain collisions with protons, boron, electrons, and the fusion alphas of Eq.~(\ref{eq:alphas}) for the Maxwellian fusion rate. The proton part is calculated from $f$ itself, so that the equation is nonlinear. The term $\mathcal B[f]$ is a linear Boltzmann operator for nuclear elastic scattering on the alphas (Appendix~\ref{app:palpha}), and $\nu_F(v)$ is the fusion rate of a proton of speed $v$ in Maxwellian boron. The fourth term replaces the consumed protons with a Maxwellian $f_M$ at $T_i$. The last term stands for the external heating. It changes all speeds by the same factor, so that a Maxwellian remains a Maxwellian; its rate $\nu_H$ is chosen such that the mean proton energy stays at $\frac32T_i$.
 
-\textit{Use of AI tools.} In accordance with AIP Publishing policy, we disclose that AI tools were used substantively in this work. Claude Code (Anthropic; models Claude Opus 4.8 and Claude Opus 5.5) was used to write, debug, and run the simulation and analysis code in the released repository, to carry out the parameter scans, to generate the figures, and to draft and edit the manuscript text. The second implementation in \path{validation/} was written with Codex (OpenAI; Codex Desktop 0.142.3, model GPT-5.5, June 2026) from a written description of the physics, with the main pipeline's headline values given for comparison but without access to its code; its Coulomb logarithm was later changed from a fixed value to the NRL form with Claude Code. Codex and other general-purpose AI assistants were also asked to comment critically on drafts; these comments were treated as informal reviews, and any changes they prompted were made under the author's direction. AI tools were used to build and verify a fully reproducible numerical pipeline as a single author. The author defined the research question, directed all AI-assisted work, selected the modeling choices among the alternatives examined, required that every reported number be regenerated by the released code, and reviewed all results; the author takes full responsibility for the content. No AI tool is listed as an author.
+The kinetic factor is
+\begin{equation}
+K=\frac{\int\nu_Ff\,d^3v}{\int\nu_Ff_M\,d^3v},
+\label{eq:K}
+\end{equation}
+where $f_M$ has the same density and the same mean energy as $f$. The mean energy must be the same because the power that isotropic protons give to much faster electrons depends only on the mean proton energy. A change of $f$ therefore affects the balance almost only through the factor $K$ in $P_F$. A higher mean energy is equivalent to a higher $T_i$, over which $M$ is maximized. Unless stated otherwise, $K$ is calculated for $n_i=10^{14}$~cm$^{-3}$ and $f_B=0.15$ with the electrons of pure fuel, that is, with the $T_e$ of Eq.~(\ref{eq:electrons}) and without the electrons that belong to the alphas.
+
+\subsection{Published balances}
+
+For each published ratio, we first use the cross section, density, mixture, Coulomb logarithm, exchange and radiation formulas, and alpha heating stated in that work; what is not stated is taken from Sec.~\ref{sec:fuel}. TB represents the Sikora--Weller data. For Refs.~\onlinecite{put,liu25,wang,ochs22,liu26}, we then replace the stated assumptions with those of Sec.~\ref{sec:fuel}, but keep the cross section and, except for Ref.~\onlinecite{wang}, the mixture and the ion temperature. For Ref.~\onlinecite{wang}, the effect of each replacement on $\ln M$ is averaged over all orders of replacement (Shapley value\cite{shap}), so that the contributions add up to the total change.
+
+\subsection{Pulsed and nonuniform plasmas}
+
+Two simple models, evaluated with the cross sections of TB and Wang \textit{et al.}, test whether a departure from the steady, uniform state helps. The pulsed model starts from $n_i=10^{14}$~cm$^{-3}$, $f_B=0.15$, $T_i(0)=200$--800~keV, and $T_e(0)=0.1T_i(0)$. The thermal energies of the ions (including alphas) and electrons evolve as
+\begin{equation}
+\begin{split}
+\dot U_i&=P_F-P_{\alpha e}-P_{ie}-U_i/\tauE,\\
+\dot U_e&=P_{\alpha e}+P_{ie}-P_B-U_e/\tauE,
+\end{split}
+\label{eq:pulse}
+\end{equation}
+with $P_{\alpha e}=f_{\alpha e}P_F$ from Eq.~(\ref{eq:stix}); the fuel burns up, and the alphas stay in the plasma. Unless stated otherwise, the pulse ends when $T_i$ has fallen to 80~keV. We evaluate the gain $G_p$, the ratio of the fusion energy to the initial thermal energy, and $M_p$, the ratio of the fusion energy to the energy lost by radiation and conduction.
+
+The radial model prescribes the temperatures of a cylinder of radius $a=1$~m, $T=T_a+(T_0-T_a)(1-r^2/a^2)^q$ with $q=1.5$ or 1, where $T_0$ is the value on the axis ($r=0$) and $T_a$ the value at the edge. The ion temperatures are $T_{i0}=200$--600~keV and $T_{ia}=0.3T_{i0}$, and the electron temperatures are $T_{e0}=0.4T_{i0}$ and $T_{ea}=0.9T_{ia}$. The densities are uniform, $n_i=10^{14}$~cm$^{-3}$ with $f_B=0.15$ and $n_\alpha=1.5\times10^{12}$~cm$^{-3}$. The heat diffusivity of ions and electrons is that of Bohm, $\chi=c\bar T/16eB$, or of gyro-Bohm scaling, $\chi\rho_p/a$, where $\bar T$ is the mean of $T_i$ and $T_e$, $\rho_p=(2m_p\bar T)^{1/2}c/eB$ is the thermal proton gyroradius, and $B=5$--20~T. The conducted power is largest at a radius $r_m$. Outside $r_m$, part of it can cover the local excess of $P_B$ over $P_F$; the rest leaves through the surface and is compared with the total fusion power.
+
+\subsection{Numerical methods}
+
+Equations~(\ref{eq:alphas}) and (\ref{eq:protons}) are discretized with the scheme of Chang and Cooper\cite{chang} on 400 cells for alphas up to 14~MeV and on 300 cells for protons up to seven times $(2T_i/m_p)^{1/2}$; the cells are uniform in speed, and no particles cross the upper limits. Equation~(\ref{eq:protons}) is iterated until the absolute change of $f$ between two iterations, integrated over velocity, is less than $10^{-9}n_p$. Appendix~\ref{app:numerics} describes the numerical tests and three separately written programs. The code and all results are available.\cite{code}
 
 \section{Results}
 
-\subsection{Thermal margins under the standard electron balance}
-
-With the electron balance of Sec.~II.C, the peak Maxwellian fusion-to-bremsstrahlung ratio (Table~\ref{tab:ledger}, Fig.~\ref{fig:ledger}a) is \textbf{0.967} for TB ($T_i = 323$~keV), \textbf{0.805} for Wang ($T_i = 324$~keV), and \textbf{0.779} for NS ($T_i = 289$~keV), at an optimal boron fraction $f_B \approx 0.13$ and a self-consistent $T_e/T_i \approx 0.51$ (0.53 for NS); the alpha-to-electron fraction at the optimum is 0.075. \textbf{No modern cross-section evaluation reaches thermal ignition.} Varying the strength of the 0.6~MeV resonance by $\pm 10\%$, the measured uncertainty,\cite{wang,maz} moves the Wang margin over 0.773--0.838, so this conclusion is not sensitive to the resonance. The $\sim$20\% reactivity spread between evaluations maps onto a $\sim$20\% spread of the margin, but all three values lie below unity. With the fixed 5\% alpha-to-electron fraction of Ref.~\onlinecite{wang} in place of the classical partition, the three margins are 0.975, 0.811, and 0.785.
-
-\begin{table*}
-\caption{Thermal margin ledger: peak Maxwellian $P_F/P_B$. Exchange: Braginskii rate unless stated. $n_i = 10^{14}$~cm$^{-3}$; peaks over $T_i$ and, where ``opt.'', over $f_B$. NRL+Sv.: NRL classical bremsstrahlung with the Svensson relativistic correction; NRL $\ln\Lambda \approx 19.7$ at the standard optimum; Stix: classical slowing-down partition; n.s.: not stated. Standard-balance optima: $T_i = 323$, 324, 289~keV, $f_B \approx 0.13$, $T_e/T_i = 0.51$, 0.51, 0.53 for TB, Wang, NS. 5\%: fixed alpha-to-electron fraction of Ref.~\onlinecite{wang}. Published value read from the figure at $5\times$ resolution ($\pm 0.005$).}
-\label{tab:ledger}
-\begin{ruledtabular}
-\begin{tabular}{llllllccc}
-Configuration & $P_B$ & $\ln\Lambda$ & $R(x)$ & $\alpha\to e$ & $f_B$ & TB & Wang & NS \\
-\colrule
-Ref.~\onlinecite{wang}, Fig.~9 (as published) & Rider & n.s. & no & 5\% & 1/6 & --- & 1.096 & --- \\
-Ref.~\onlinecite{wang}, Eqs.~8--13 (re-implemented) & Rider & NRL & no & 5\% & 1/6 & 1.018 & 0.847 & 0.815 \\
-\quad\dots\ with $\ln\Lambda = 12$ & Rider & 12 & no & 5\% & 1/6 & --- & 0.983 & --- \\
-\quad\dots\ with $\ln\Lambda = 10$ & Rider & 10 & no & 5\% & 1/6 & --- & 1.040 & --- \\
-\quad\dots\ with $\ln\Lambda = 8$ & Rider & 8 & no & 5\% & 1/6 & --- & 1.115 & --- \\
-\quad\dots\ with exchange $\times 0.5$ & Rider & NRL & no & 5\% & 1/6 & --- & 1.049 & --- \\
-\textbf{This work (standard balance)} & NRL+Sv. & NRL & yes & Stix & opt. & \textbf{0.967} & \textbf{0.805} & \textbf{0.779} \\
-\quad\dots\ with $\ln\Lambda = 15$ & NRL+Sv. & 15 & yes & Stix & opt. & --- & 0.873 & --- \\
-\quad\dots\ with $\ln\Lambda = 17$ & NRL+Sv. & 17 & yes & Stix & opt. & --- & 0.841 & --- \\
-\quad\dots\ with $\ln\Lambda = 20$ & NRL+Sv. & 20 & yes & Stix & opt. & --- & 0.802 & --- \\
-\quad\dots\ with exchange $\times 0.5$ & NRL+Sv. & NRL & yes & Stix & opt. & 1.191 & 0.995 & 0.952 \\
-\quad\dots\ 0.6~MeV resonance $-10\%$ & NRL+Sv. & NRL & yes & Stix & opt. & --- & 0.773 & --- \\
-\quad\dots\ 0.6~MeV resonance $+10\%$ & NRL+Sv. & NRL & yes & Stix & opt. & --- & 0.838 & --- \\
-\quad\dots\ without the 4.7~MeV resonance & NRL+Sv. & NRL & yes & Stix & opt. & --- & 0.805 & --- \\
-\quad\dots\ with $\alpha\to e$ fixed at 5\% & NRL+Sv. & NRL & yes & 5\% & opt. & 0.975 & 0.811 & 0.785 \\
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
-
-\subsection{The ledger: what moves a published margin}
-
-\textit{Reproduction of a published thermal margin.} Figure~9 of Ref.~\onlinecite{wang} reports, for the Wang cross section with $n_p/n_e = 1/2$ and $n_B/n_e = 1/10$, a peak $P_\mathrm{fus}/P_\mathrm{brem}$ of 1.096 at $T \approx 250$~keV and $P_\mathrm{fus} > P_\mathrm{brem}$ for $178 \lesssim T \lesssim 358$~keV. Re-implementing the electron balance stated there (its Eqs.~8--13: Rider bremsstrahlung, a fixed 5\% of the fusion power deposited in electrons, and Braginskii exchange, for which no Coulomb logarithm is stated) with the same reactivity and composition gives a peak of \textbf{0.847} at 344~keV with the NRL Coulomb logarithm, and no temperature window above unity. Among the variants tested, the peak exceeds unity only for $\ln\Lambda \le 10$ (0.983 at 12, 1.040 at 10, 1.115 at 8) or for half the Braginskii rate (1.049), and then near $T_i \approx 390$--410~keV rather than 250~keV (Table~\ref{tab:ledger}). Inverting the published ratio for the implied electron temperature gives $T_e/T_i$ rising from 0.31 at 120~keV to 0.39 at 430~keV, whereas the stated balance yields a falling ratio for any exchange strength (0.68 $\to$ 0.42 with the NRL value); a least-squares fit of the exchange strength to the published curve leaves an rms misfit of 0.148, and the fitted curve still rises at 400--430~keV, where the published one has fallen below unity. We are therefore unable to reproduce Fig.~9 of Ref.~\onlinecite{wang} from its stated equations; the present conclusions use its cross section, not its energy balance.
-
-\textit{Attribution.} Starting from Wang's equations with the NRL Coulomb logarithm (0.847) and switching to the standard balance of Sec.~II.C (0.805), the Shapley shares of the $-5.0\%$ change are: bremsstrahlung formula $-3.4\%$, relativistic exchange factor $R(x)$ $-2.8\%$, alpha heating of electrons (fixed 5\% $\to$ classical) $-0.7\%$, energy per reaction $-0.2\%$, and fuel-mix optimization $+2.2\%$ (Fig.~\ref{fig:ledger}b). The three largest entries are of the order of the margins being debated.
-
-\textit{Exchange strength.} The largest single lever, however, is the electron--ion exchange rate itself (Fig.~\ref{fig:ledger}c). Scaling the Braginskii rate by $\kappa$, the Wang margin is 0.995 at $\kappa = 0.5$, 0.861 at $\kappa = 0.8$, and 0.763 at $\kappa = 1.2$; TB exceeds unity for $\kappa \lesssim 0.9$ (1.033 at $\kappa = 0.8$, 0.998 at $\kappa = 0.9$) and reaches 1.191 at $\kappa = 0.5$. A Coulomb logarithm of 15, 17, or 20 instead of the evaluated $\approx$19.7 gives Wang margins of 0.873, 0.841, and 0.802. A factor-two error in the exchange normalization or an underestimate of $\ln\Lambda$ therefore shifts the thermal margin by as much as the full spread between cross-section evaluations.
-
-\textit{Relation to kinetic results.} The $\approx$3\% margin of Putvinski \textit{et al.}\cite{put} and the 2.8\% reproduction of Ochs \textit{et al.}\cite{ochs22} include a kinetic (non-Maxwellian) fusion rate with the Sikora--Weller cross section;\cite{sw} their electron temperature, $T_e \approx 150$--163~keV at $T_i = 300$~keV,\cite{ochs22} corresponds to $T_e/T_i \approx 0.50$--0.54, consistent with the full exchange rate used here (0.51). For comparison, our TB peak with the Coulomb (Putvinski) kinetic drive is 0.990 at $f_B = 0.15$ (Sec.~III.C), 3.2\% above the Maxwellian value on the same grid---within a few percent of those values, a residual of the size of the individual ledger entries in Fig.~\ref{fig:ledger}(b) that we do not attempt to resolve.
+\subsection{Pure fuel}
 
 \begin{figure*}
-\centering
-\includegraphics[width=0.86\textwidth]{margin_ledger.pdf}
-\caption{Thermal margin ledger. (a) Peak Maxwellian $P_\mathrm{fus}/P_\mathrm{brems}$ for the three cross sections: as published in Ref.~\onlinecite{wang} (open circle, Wang cross section), Wang's Eqs.~8--13 re-implemented with the NRL Coulomb logarithm, and the standard electron balance of this work (bar: $\pm 10\%$ strength of the 0.6~MeV resonance). (b) Shapley attribution of the change from Wang's equations to the standard balance (Wang cross section). (c) Peak ratio versus the electron--ion exchange rate relative to Braginskii; the band spans Coulomb logarithms 15--19.7.}
-\label{fig:ledger}
+\includegraphics[width=\textwidth]{fig2_margins.pdf}
+\caption{(a) Power ratios as functions of the ion temperature at $n_i=10^{14}$~cm$^{-3}$ and at the boron fraction of the respective maximum. (b) Maxima over $T_i$ and $f_B$ as functions of the ion density. Dashed lines, $M$ for pure fuel; solid lines, $M$ with the alphas that the reactions sustain; dotted lines, $M_x$ for a steady burn with cold neutral fuel, Eq.~(\ref{eq:Mx}), with $\tauE\to\infty$.}
+\label{fig:margins}
 \end{figure*}
 
-\subsection{Kinetic enhancement, decomposed}
-
-Table~\ref{tab:decomp} decomposes the enhancement at the Wang operating point $T_i = 180$~keV, self-consistent $T_e = 111$~keV. Without alpha drive the electrons cool the Fokker--Planck steady state to $T_\mathrm{eff} = 168$~keV; its apparent enhancement, 0.895, is this cooling, and the shape-only factor is 1.009. The Coulomb alpha drive heats the protons to $T_\mathrm{eff} = 195$~keV (apparent 1.157) but raises the shape-only factor only to 1.021. Adding the phase-shift nuclear factor heats them to 347~keV, nearly twice $T_i$, for an apparent 1.752, while the shape-only factor falls to 0.873; with the SigmaCalc factor, $T_\mathrm{eff} = 204$~keV, the apparent value is 1.221, and the shape-only factor 1.015. The large apparent enhancements are therefore bulk heating of the protons by alpha power. A fixed-$T_i$ comparison credits that heating as extra reactivity without charging it, whereas in a self-consistent ion energy balance it would appear as a higher ion temperature.
-
-Across $T_i$ (140--420~keV in 40~keV steps, $f_B = 0.15$), the shape-only kinetic peak [Fig.~\ref{fig:sens2d}(a)] at the nominal point is \textbf{0.919 (TB)} and \textbf{0.771 (Wang)} with the phase-shift factor and \textbf{0.973} and \textbf{0.811} with the SigmaCalc factor; at the conservative point it is 0.959 and 0.800, and 0.987 and 0.821. The Maxwellian peaks on the same grid are 0.959 and 0.799. The Coulomb drive alone ($n_\alpha/n_e = 0.05$) gives the largest values found, \textbf{0.990 (TB)} and \textbf{0.823 (Wang)}, 3.2\% and 3.0\% above them; no point of the scanned $(n_\alpha, F_\mathrm{scale})$ box reaches unity with either factor. Against the $T_i$ Maxwellian [Fig.~\ref{fig:sens2d}(b)] the same solutions give 1.348 and 1.129 at the nominal point with the phase-shift factor (1.004 and 0.836 with SigmaCalc): the kinetic margins above unity are mean-energy effects.
-
-\begin{table}[b]
-\caption{Kinetic enhancement decomposition (Wang, $T_i = 180$~keV, $T_e = 111$~keV; $f_B = 0.15$, $n_\alpha/n_e = 0.05$, $F_\mathrm{scale} = 1$). $\mathrm{enh}_\mathrm{app}\equiv P_F[f_p]/P_F[f_M(T_i)]$; $T_\mathrm{eff}$ (keV): mean-energy temperature of $f_p$; enh (shape only) $\equiv P_F[f_p]/P_F[f_M(T_\mathrm{eff})]$. Each nuclear-factor row adds one factor to the Coulomb stage. Full Rosenbluth alpha coefficients change enh by $\le 0.23\%$.}
-\label{tab:decomp}
+\begin{table}
+\caption{Maximum of $P_F/P_B$ for pure fuel with the cross sections of Table~\ref{tab:reactivity}. Each row changes one assumption of the first row, which uses the model of Sec.~\ref{sec:fuel} with $n_i=10^{14}$~cm$^{-3}$. $P_{ie}$ is the power that the ions give to the electrons, $R$ its relativistic correction, and $f_{\alpha e}$ the fraction of the alpha energy that heats the electrons.}
+\label{tab:fuel}
 \begin{ruledtabular}
 \begin{tabular}{lccc}
-Stage & $\mathrm{enh}_\mathrm{app}$ & $T_\mathrm{eff}$ & enh \\
+Assumption & TB & Wang & NS \\
 \colrule
-Thermal FP (no alpha) & 0.895 & 168 & 1.009 \\
-+ Coulomb (Putvinski) drive & 1.157 & 195 & 1.021 \\
-+ nuclear $F$, phase-shift & 1.752 & 347 & 0.873 \\
-+ nuclear $F$, SigmaCalc & 1.221 & 204 & 1.015 \\
+Reference & 0.967 & 0.805 & 0.779 \\
+$\ln\Lambda=15$ & 1.047 & 0.873 & 0.840 \\
+$\ln\Lambda=17$ & 1.009 & 0.841 & 0.811 \\
+$\ln\Lambda$ of Ref.~\onlinecite{bps} & 0.963 & 0.802 & 0.776 \\
+$P_{ie}$ reduced by 20\% & 1.033 & 0.861 & 0.830 \\
+$P_{ie}$ reduced by 50\% & 1.190 & 0.995 & 0.952 \\
+$R=1$ & 0.994 & 0.828 & 0.799 \\
+No alpha heating of electrons & 0.990 & 0.821 & 0.794 \\
+$f_{\alpha e}=0.05$ & 0.974 & 0.810 & 0.785 \\
+Radiation formula of Ref.~\onlinecite{xie} & 0.958 & 0.798 & 0.772 \\
+Radiation formula of Ref.~\onlinecite{rider} (1997) & 0.981 & 0.817 & 0.790 \\
+Main resonance $-10\%$ & 0.926 & 0.772 & 0.745 \\
+Main resonance $+10\%$ & 1.008 & 0.838 & 0.814 \\
+Main resonance, 0.7~b at 0.6~MeV & 0.761 & 0.687 & 0.637 \\
+Cross section below 0.4~MeV $+10\%$ & 0.976 & 0.814 & 0.789 \\
+$n_i=10^{16}$~cm$^{-3}$ & 1.003 & 0.835 & 0.807 \\
+$n_i=10^{18}$~cm$^{-3}$ & 1.047 & 0.872 & 0.841 \\
+$n_i=10^{20}$~cm$^{-3}$ & 1.101 & 0.918 & 0.883 \\
+$n_i=10^{24}$~cm$^{-3}$ & 1.264 & 1.058 & 1.011 \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\subsection{Degeneracy of the kinetic uncertainties}
+Figure~\ref{fig:margins}(a) shows $M$ for pure fuel (dashed lines), and Table~\ref{tab:fuel} lists its maxima. At $n_i=10^{14}$~cm$^{-3}$, $M$ reaches 0.967 (TB), 0.805 (Wang \textit{et al.}), and 0.779 (NS). The maxima lie at $T_i=323$, 324, and 289~keV, $T_e=165$, 165, and 154~keV, and $f_B=0.13$. None of the three cross sections allows ignition of pure fuel at this density. Ghorbanpour and Belloni likewise found that the dilute plasma of Ref.~\onlinecite{put} does not ignite unless a suprathermal contribution is added to the reactivity.\cite{ghorb}
 
-The alpha$\to$proton diffusion and friction scale as the product of the steady-state alpha density and the nuclear-factor scale, $D_\alpha \propto (n_\alpha/n_e)\cdot F_\mathrm{scale}$. Consequently the kinetic enhancement depends only on the single combined parameter $p = (n_\alpha/n_e)\cdot F_\mathrm{scale}$; we verify this collapse to machine precision (spread $= 0$ across off-diagonal pairs at fixed $p$, with the scale applied live). In the $(n_\alpha, F_\mathrm{scale})$ map, $n_\alpha$ enters only as the amplitude of the alpha-drive term while the bulk composition ($n_e$, $Z_\mathrm{eff}$) is held at nominal, so the collapse onto $p$ is exact by construction; the alpha contribution to $n_e$ and $Z_\mathrm{eff}$ is retained in full in the net-power budget (Sec.~III.E). With the shape-only enhancement there is no ignition boundary in the box [Fig.~\ref{fig:sens2d}(a)]: over $p \in [0.005, 0.2]$ the peak decreases monotonically with $p$ for the SigmaCalc factor and passes through a minimum near $p \approx 0.04$ for the phase-shift factor, staying below the Coulomb-drive value throughout. With the apparent enhancement the boundary is a hyperbola $p = p^*$, with $p^*(\mathrm{Wang}) = 0.036$ and $p^*(\mathrm{TB}) = 0.014$ for the phase-shift factor and 0.120 and 0.048 for the SigmaCalc factor [Fig.~\ref{fig:sens2d}(b)]. This is an \textit{identifiability} statement: a single effective parameter, not two, governs the kinetic result.
+The maximum depends strongly on the treatment of the electrons. A Coulomb logarithm of 15 instead of 19.7 raises it by 8\%, a reduction of the ion--electron exchange by 20\% raises it by 7\%, and neglect of the alpha heating of the electrons raises it by 2\%. The radiation formulas of Ref.~\onlinecite{xie} and of the 1997 paper in Ref.~\onlinecite{rider} change it by $-1\%$ and $+1.5\%$. Equation~(\ref{eq:exchange}) is a leading-logarithm result with a relative uncertainty of about $1/\ln\Lambda\approx5\%$, which corresponds to 1.5\% in $M$; the logarithm of Brown, Preston, and Singleton,\cite{bps} which is larger by 0.27, lowers $M$ by 0.4\%.
 
-\begin{figure*}
-\centering
-\includegraphics[width=0.9\textwidth]{kinetic_shape.pdf}
-\caption{Kinetic peak $P_\mathrm{fus}/P_\mathrm{brems}$ versus $p = (n_\alpha/n_e)\cdot F_\mathrm{scale}$ ($T_i = 140$--420~keV, $f_B = 0.15$), with the nuclear factor from the phase-shift parameterization (solid) and from SigmaCalc (dashed). (a) Shape-only enhancement, against a Maxwellian of the same mean energy; (b) apparent enhancement, against the Maxwellian at $T_i$. Dotted lines: Maxwellian peaks on the same grid; squares: Coulomb drive only at $n_\alpha/n_e = 0.05$; gray dashed line: $P_\mathrm{fus} = P_\mathrm{brems}$. The peak depends on $p$ alone (Sec.~III.D).}
-\label{fig:sens2d}
-\end{figure*}
+The uncertainty of the main resonance has a larger effect. Following Ref.~\onlinecite{wang}, we change the cross section by 10\% at 0.6~MeV and let the change decrease to zero at 0.4 and 0.8~MeV along cubic curves with zero slope at these three energies; this changes the maximum by 4\%. Scaling the resonance in this way to 0.7~b at 0.6~MeV lowers it by 15--21\%, about as much as the maxima of $M$ for the three cross sections differ (that of NS is 19\% below that of TB). A cross section larger by 10\% below 0.4~MeV raises the maximum by only 1\%.
 
-\subsection{Net-power budget: global sensitivity and requirement frontier}
+Because $\ln\Lambda$ decreases with density, $M$ increases slowly with density [Fig.~\ref{fig:margins}(b)]. Pure fuel reaches $M=1$ near $n_i=7\times10^{15}$~cm$^{-3}$ for TB, but only near $4\times10^{22}$ and $6\times10^{23}$~cm$^{-3}$ for the cross sections of Wang \textit{et al.}\ and NS. These densities are only rough estimates: a change of $\ln\Lambda$ by 1, the uncertainty of a leading-logarithm result, shifts each of them by a factor of about 7, and a change of the main resonance by 10\% shifts them by factors of about 10 (Wang \textit{et al.}\ and NS) or 100--200 (TB). At the density of inertial fusion, Ghorbanpour and Belloni found ideal ignition at $T_i\approx150$~keV for $n_i\approx10^{26}$~cm$^{-3}$ with the TB reactivity and a suprathermal contribution.\cite{ghorb} Our balance for pure fuel gives 175~keV for this density and the mixture of that work, $n_B/n_p=0.15$.
 
-\textit{Combinatorial scan.} A Sobol$'$ sample of $\bm{4.19\times10^6}$ points over the nine levers of Table~\ref{tab:levers}, for two cross sections, two impurity charges, and both recirculation variants (Fig.~\ref{fig:mc}a), finds \textbf{no positive net-power sample for the Wang cross section in either variant} (sample maxima $-0.285$ strict and $-0.134$ no-double-count, $Z_\mathrm{imp} = 6$). For TB, 2 samples (0.48 per $10^6$; maximum 0.054) are positive under strict accounting and 329 ($Z_\mathrm{imp} = 6$) or 157 ($Z_\mathrm{imp} = 26$) under the no-double-count variant. The demonstrated-physics sub-box ($\eta_\mathrm{ch} \le 0.20$, $T_e/T_i \ge 0.50$, $n_\alpha/n_e \ge 0.01$) contains no positive sample for either cross section.
-
-\textit{Global maximum.} Optimization over the box confirms that the Wang null result is not a sampling artifact: under strict accounting ($Z_\mathrm{imp} = 6$) the global maximum of $P_\mathrm{net}/P_\mathrm{brems}$ is $\bm{-0.211}$. For TB it is $+0.151$; both maxima sit at the same corner---$T_i$ at the 600~keV edge, $T_e = T_i$, $f_B \approx 0.22$, $n_\alpha/n_e$ at its 0.001 floor, every technology lever at its ceiling ($\eta_\mathrm{ch} = 0.5$, $f_\mathrm{tail} = 0.6$, $\eta_\mathrm{drive} = 0.8$), and no impurity or synchrotron loss.
-
-\textit{Global sensitivity.} The Sobol$'$ indices (Fig.~\ref{fig:mc}b, Table~\ref{tab:levers}; Wang, strict, $Z_\mathrm{imp} = 6$) show that the electron--ion temperature ratio controls the budget: $S_T = 0.81$ for $T_e/T_i$, 0.35 for $T_i$, and 0.11 for $f_B$, while every technology, ash, impurity, and synchrotron lever has $S_T \le 0.01$. First-order indices sum to 0.73, so 27\% of the variance arises from interactions. The ranking is the same for TB, for $Z_\mathrm{imp} = 26$, and for the no-double-count variant ($S_T$ of $T_e/T_i$ between 0.80 and 0.82 in all four cases). Within the plausible ranges, the outcome is set by the electron energy channel---the recirculation cost of holding $T_e$ below $T_i$\cite{rider}---not by the channeling technology.
-
-\textit{Requirement frontier.} With all other levers free inside the box (strict accounting, $Z_\mathrm{imp} = 6$), a positive Wang budget requires $\bm{\eta_\mathrm{ch} \ge 0.67}$ or $\bm{f_\mathrm{tail} \ge 0.80}$, both beyond the idealized-theory ceilings of Table~\ref{tab:levers}; raising $\eta_\mathrm{drive}$ alone to 1 is insufficient (maximum $-0.19$), and only with all three technology levers at their physical limit does the maximum reach $+1.30$. For TB the corresponding single-lever thresholds are $\eta_\mathrm{ch} \ge 0.42$, $f_\mathrm{tail} \ge 0.51$, and $\eta_\mathrm{drive} \ge 0.36$, again at the corner described above.
-
-\begin{figure*}
-\centering
-\includegraphics[width=0.86\textwidth]{montecarlo_hist.pdf}\\[4pt]
-\includegraphics[width=0.78\textwidth]{sobol_indices.pdf}
-\caption{Net-power budget. (a) Distribution of $P_\mathrm{net}/P_\mathrm{brems}$ over $4.19\times10^6$ Sobol$'$ samples for the two cross sections and the two recirculation variants (dashed: break-even). (b) First-order and total Sobol$'$ indices of $P_\mathrm{net}/P_\mathrm{brems}$ (strict accounting, $Z_\mathrm{imp} = 6$) with 95\% bootstrap intervals.}
-\label{fig:mc}
-\end{figure*}
+\subsection{Published ratios}
+\label{sec:published}
 
 \begin{table*}
-\caption{Net-power levers: Sobol$'$ ranges of the released \texttt{scripts/alpha\_channeling\_montecarlo.py} and Sobol$'$ indices of $P_\mathrm{net}/P_\mathrm{brems}$ (Wang, strict accounting, $Z_\mathrm{imp} = 6$; $N(d+2) \approx 3.6\times10^5$ evaluations; 95\% bootstrap half-widths $\le 0.035$ for $S_i$ and $\le 0.03$ for $S_{T,i}$). The ion density is not a lever because $P_\mathrm{net}/P_\mathrm{brems}$ is density-independent except through $\ln\Lambda$.}
-\label{tab:levers}
+\caption{Published ratios $P_F/P_B$ and our recalculation with the assumptions stated in each work. $T_i$ is the temperature of the published ratio in the first four rows and in the row with 375~keV; in the other rows it is that of the recalculated maximum. Unless stated otherwise, $\ln\Lambda$ is that of Sec.~\ref{sec:fuel} for $n_i=10^{14}$~cm$^{-3}$. For Ref.~\onlinecite{chirkov}, the electron balance contains the heat loss $\frac32n_eT_e/\tau$ with the energy confinement time $\tau$ of that work. For Refs.~\onlinecite{put} and \onlinecite{ochs22}, the electrons are heated by two groups of alphas that also carry the energy of the reacting nuclei. The mixtures $n_p=5n_B$, $n_B/n_p=0.19$, and $n_B/n_p=0.14$ correspond to $f_B=0.167$, 0.160, and 0.123.}
+\label{tab:published}
 \begin{ruledtabular}
-\begin{tabular}{l l l c c p{0.40\textwidth}}
-Lever & Symbol & Range & $S_i$ & $S_{T,i}$ & Rationale \\
+\begin{tabular}{llccc}
+Work & Cross section and main assumptions & $T_i$ (keV) & Recalculated & Published \\
 \colrule
-Temperature ratio & $T_e/T_i$ & 0.30--1.00 & 0.550 & 0.811 & Below the self-consistent value (0.38--0.66 over $T_i = 150$--600~keV) up to full thermalization; sub-self-consistent values are charged via $P_\mathrm{relax}$. \\
-Ion temperature & $T_i$ & 150--600 keV & 0.134 & 0.353 & Reactivity-relevant window. \\
-Boron fraction & $f_B$ & 0.05--0.30 & 0.031 & 0.105 & Brackets the optimal fraction ($\sim$0.13). \\
-Synchrotron loss & $\xi_\mathrm{sync}$ & 0--0.30 & 0.006 & 0.007 & Fraction of bremsstrahlung; 0 (fully reabsorbed) to 0.30. \\
-Drive efficiency & $\eta_\mathrm{drive}$ & 0.30--0.80 & 0.004 & 0.007 & Practical-to-optimistic RF/wave-drive efficiency. \\
-Channeling efficiency & $\eta_\mathrm{ch}$ & 0--0.5 & 0.001 & 0.006 & Zero to the idealized-theory ceiling.\cite{ochs22} \\
-Tail fraction & $f_\mathrm{tail}$ & 0.10--0.60 & 0.000 & 0.001 & Channeled power feeding the reactive tail; upper end optimistic. \\
-Ash fraction & $n_\alpha/n_e$ & 0.001--0.05 & 0.000 & 0.001 & Active ash removal to accumulation. \\
-Impurity fraction & $f_\mathrm{imp}$ & 0--0.02 & 0.000 & 0.000 & Clean plasma to few-percent wall contamination. \\
-Impurity charge & $Z_\mathrm{imp}$ & $\{6, 26\}$ & --- & --- & Carbon and iron (discrete scenario). \\
+Putvinski \textit{et al.}\cite{put} & TB; $f_B=0.15$; $P_F\times1.106$ for nonthermal protons & 300 & 1.042 & 1.030\footnotemark[1] \\
+Ochs \textit{et al.}\cite{ochs22} & TB; $f_B=0.15$; $P_F\times1.102$ for nonthermal protons & 300 & 1.038 & 1.028 \\
+Liu \textit{et al.}\ (2025)\cite{liu25} & TB; $n_p=5n_B$; $\ln\Lambda=15$; $f_{\alpha e}=0$; exchange and radiation of Ref.~\onlinecite{rider} & 300 & 1.061 & 1.091 \\
+Liu \textit{et al.}\ (2026)\cite{liu26} & TB; $f_B=0.15$; $\ln\Lambda=18$; $f_{\alpha e}=0$; exchange and radiation of Ref.~\onlinecite{rider} & 300 & 1.022 & 1.021\footnotemark[2] \\
+Chirkov and Kazakov\cite{chirkov} & NS; $n_B/n_p=0.19$; $f_{\alpha e}=0.05$; $n_p\tau=1.7\times10^{15}$~cm$^{-3}$~s & 300 & 0.848 & 0.85\footnotemark[1] \\
+& NS; $n_B/n_p=0.19$; $f_{\alpha e}=0.05$; $n_p\tau=5\times10^{15}$~cm$^{-3}$~s & 295 & 0.800 & 0.81\footnotemark[1] \\
+& NS; $n_B/n_p=0.19$; $f_{\alpha e}=0.05$; $\tau\to\infty$ & 291 & 0.774 & 0.79\footnotemark[1] \\
+& TB; $n_B/n_p=0.14$; $f_{\alpha e}=0.05$; $n_p\tau=1.6\times10^{16}$~cm$^{-3}$~s & 319 & 0.987 & 1.02\footnotemark[1] \\
+& TB; $n_B/n_p=0.14$; $f_{\alpha e}=0.05$; $\tau\to\infty$ & 375 & 0.961 & 1.01\footnotemark[1] \\
+Wang \textit{et al.}\cite{wang} & Wang; $n_p=5n_B$; $f_{\alpha e}=0.05$ & 344 & 0.847 & 1.095\footnotemark[3] \\
+\end{tabular}
+\end{ruledtabular}
+\footnotetext[1]{Read from a figure of that work.}
+\footnotetext[2]{Follows from the published ignition condition $n_i\tauE=8\times10^{16}$~cm$^{-3}$~s at 300~keV with the thermal energy $\frac32(n_iT_i+n_eT_e)$ and the fusion power of our recalculation. That work uses $\ln\Lambda=18$ and 15 in two collision calculations and states no value for this condition; with 15, our ratio would be 1.077.}
+\footnotetext[3]{Read from Fig.~9 of that work, where the maximum lies at 247~keV.}
+\end{table*}
+
+Table~\ref{tab:published} compares published ratios with our recalculation. With the assumptions stated in each work, we reproduce the ratios of Refs.~\onlinecite{put,ochs22,liu25,liu26,chirkov} to within 5\%. The factor 1.106 makes $P_F$ equal to the published fusion power, so that the first row tests only $P_B$. With the mixtures and ion temperatures of the first four rows, the physics of Sec.~\ref{sec:fuel} gives 0.94--0.96. In Refs.~\onlinecite{put} and \onlinecite{ochs22}, the excess over these values comes from the factor of about 1.1 for nonthermal protons (Sec.~\ref{sec:kinetic}); without it, the balances of both works give 0.946 at 300~keV with TB and 0.978 with the larger cross section plotted in Fig.~2 of Ref.~\onlinecite{put} (Sec.~\ref{sec:kinetic}). In Refs.~\onlinecite{liu25} and \onlinecite{liu26}, it comes mainly from the constant, smaller Coulomb logarithm and from the omitted alpha heating of the electrons.
+
+The ratio of 1.02 in Ref.~\onlinecite{chirkov} belongs to a plasma whose electrons are cooled by a finite confinement time. In our calculation, this cooling raises the maximum only from 0.974 (at 317~keV without heat loss) to 0.987, and the lost heat must be replaced, so that $P_F/P_B>1$ does not mean ignition in this case. That work also reports 1.01 at 375~keV for $\tau\to\infty$, that is, ignition without heat loss, where we obtain 0.96. It does not state its Coulomb logarithm; with a constant value of 18, our recalculation reproduces all five ratios to within 2.1\%.
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{fig3_wang.pdf}
+\caption{Power balance of Ref.~\onlinecite{wang}. (a) Published ratio (circles, read from Fig.~9 of that work), ratio from its printed equations with $\ln\Lambda$ of Sec.~\ref{sec:fuel} for $n_i=10^{14}$~cm$^{-3}$ (dashed line), and ratio for constant $T_e/T_i$ and the cross section evaluated at $12E/11$ (solid line). (b) $T_e/T_i$ that follows from the bremsstrahlung curve in Fig.~8 of that work (circles) and from the printed electron balance (dashed line).}
+\label{fig:wang}
+\end{figure}
+
+The equations printed in Ref.~\onlinecite{wang} do not lead to the published ratio. They fix the mixture, the alpha heating, the exchange, and the bremsstrahlung, but neither the Coulomb logarithm nor the density is stated. With $\ln\Lambda$ of Sec.~\ref{sec:fuel} for $n_i=10^{14}$~cm$^{-3}$, they give a maximum of 0.847 at 344~keV, whereas the published maximum is 1.095 at 247~keV [Fig.~\ref{fig:wang}(a)]. No constant logarithm explains the difference: a maximum above unity would require $\ln\Lambda\le11.3$, and the best fit, $\ln\Lambda=8.0$, deviates from the published curve by 17\% (rms). With the logarithm of Sec.~\ref{sec:fuel}, the best fit over all densities deviates by 16\%.
+
+The published figures contain further information. With the printed radiation formula, the bremsstrahlung curve in Fig.~8 of Ref.~\onlinecite{wang} corresponds to $T_e/T_i=0.381$--0.388 between 100 and 900~keV, whereas the printed electron balance gives a ratio that falls from 0.71 to 0.29 [Fig.~\ref{fig:wang}(b), shown up to 600~keV]. The reactivity and the fusion power of that work (its Figs.~3 and 8) agree with the cross section given by the parameters in its Table~1 to 1.0\% and 0.4\% (rms) if this cross section is evaluated at $12E/11$ instead of $E$, and to 7.1\% and 5.4\% otherwise. For boron at rest, $12E/11$ is the proton energy in the laboratory frame. With these two features, that is, $T_e/T_i=0.387$ and $\sigma(12E/11)$, the published curve is reproduced to 0.04\% [solid line in Fig.~\ref{fig:wang}(a)]. The published maximum thus corresponds to a fixed temperature ratio and not to the printed electron balance. With the same two features, the TB curve in Fig.~9 of that work is overestimated by a constant 5\% and the NS curve by 5\% at 120~keV to 13\% at 360~keV, for which we have no explanation. We evaluate the cross section at $E$, because its maximum then lies at 589~keV, close to those of TB (603~keV) and NS (592~keV); evaluation at $12E/11$ would change our result for pure fuel from 0.805 to 0.813.
+
+Replacing the printed assumptions of Ref.~\onlinecite{wang} with those of Sec.~\ref{sec:fuel} changes the maximum from 0.847 to 0.805. The radiation formula contributes $-3.4\%$, the relativistic correction of the exchange $-2.8\%$, the alpha heating $-0.7\%$, the reaction energy $-0.2\%$, and the optimized mixture $+2.2\%$.
+
+\subsection{Alpha particles and steady burn}
+\label{sec:burn}
+
+\begin{table*}
+\caption{Power balance at the maximum for $n_i=10^{14}$~cm$^{-3}$: pure fuel (maximum of $M$), with the alphas that the reactions sustain (maximum of $M$), and steady burn with cold neutral fuel and $\tauE\to\infty$ (maximum of $M_x$). All powers except $P_F$ are divided by $P_F$; $P_{\alpha e}$ and $P_{ie}$ are the powers that the alphas and the fuel ions give to the electrons, $P_{xe}$ and $P_{x\alpha}$ the electron and alpha parts of the exhaust power $P_x$, and $\Pext=P_B+P_{xe}+P_{x\alpha}-P_F$ the external heating power.}
+\label{tab:flows}
+\begin{ruledtabular}
+\begin{tabular}{llccccccccccccc}
+& & $T_i$ & $T_e$ & & $n_\alpha/n_i$ & $P_F$ & \multicolumn{6}{c}{Divided by $P_F$} & & \\
+\cline{8-13}
+& & (keV) & (keV) & $f_B$ & (\%) & (W~cm$^{-3}$) & $P_{\alpha e}$ & $P_{ie}$ & $P_B$ & $P_{xe}$ & $P_{x\alpha}$ & $\Pext$ & $M$ & $M_x$ \\
+\colrule
+TB & Pure fuel & 323 & 165 & 0.128 & 0 & 0.714 & 0.075 & 0.960 & 1.034 & \dots & \dots & 0.034 & 0.967 & \dots \\
+& With alphas & 307 & 163 & 0.125 & 1.70 & 0.678 & 0.152 & 0.944 & 1.096 & \dots & \dots & 0.096 & 0.913 & \dots \\
+& Steady burn & 264 & 142 & 0.127 & 1.44 & 0.612 & 0.166 & 1.078 & 1.058 & 0.186 & 0.137 & 0.381 & 0.946 & 0.724 \\
+Wang & Pure fuel & 324 & 165 & 0.129 & 0 & 0.595 & 0.075 & 1.167 & 1.242 & \dots & \dots & 0.242 & 0.805 & \dots \\
+& With alphas & 308 & 163 & 0.126 & 1.42 & 0.567 & 0.152 & 1.151 & 1.303 & \dots & \dots & 0.303 & 0.767 & \dots \\
+& Steady burn & 267 & 143 & 0.127 & 1.21 & 0.514 & 0.165 & 1.287 & 1.264 & 0.188 & 0.139 & 0.591 & 0.791 & 0.629 \\
+NS & Pure fuel & 289 & 154 & 0.126 & 0 & 0.528 & 0.081 & 1.202 & 1.283 & \dots & \dots & 0.283 & 0.779 & \dots \\
+& With alphas & 281 & 154 & 0.124 & 1.24 & 0.512 & 0.154 & 1.185 & 1.339 & \dots & \dots & 0.339 & 0.747 & \dots \\
+& Steady burn & 254 & 139 & 0.126 & 1.12 & 0.481 & 0.166 & 1.314 & 1.298 & 0.182 & 0.132 & 0.612 & 0.770 & 0.620 \\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
 
-\subsection{Transient and spatial regimes}
+With the alphas that the reactions sustain, the maxima of $M$ fall to 0.913 (TB), 0.767 (Wang \textit{et al.}), and 0.747 (NS) [solid lines in Fig.~\ref{fig:margins}]. At this density, a thermal plasma therefore needs external heating even if nothing is lost by exhaust and heat conduction. Table~\ref{tab:flows} lists the power flows. Two effects contribute to this decrease of $M$. First, the alphas give 15\% of $Q$ to the electrons, about twice the share predicted by Eq.~(\ref{eq:stix}). Three causes raise this share. Averaged over all orders in which they can be added, the finite ion temperature contributes 4.1--4.4\% of $Q$, the kinetic energy of the reacting nuclei (with the thermal broadening of the birth energies) 3.1--3.3\%, and the division into two groups with their assumed widths 2.4--2.5\%. The ion temperature matters because the drag of the ions weakens when the alpha speed approaches the thermal speed of the protons. The other differences from Eq.~(\ref{eq:stix}), such as the separate Coulomb logarithm for ions, lower the share by 1.5--1.6\% of $Q$. Nuclear scattering on protons reduces it by 5--6\% of its value, from about 16\% to 15\% of $Q$. The larger share lowers $M$ by 1.7--2.3\%. Second, the alphas above $\frac32T_i$ have densities of 1.2--1.7\% of $n_i$, and their charge lowers $M$ by a further 2.5--3.4\%. For $n_B/n_p=0.14$ and $T_i=300$~keV, their density is 1.9\% of $n_p$, close to the 2.0\% in Fig.~7 of Ref.~\onlinecite{chirkov}.
 
-\textit{Time-dependent.} A two-temperature 0-D model with an instantaneous hot-ion spark and finite confinement time $\tau_E$ tests the transient $T_e<T_i$ window. The instantaneous $P_\mathrm{fus}/P_\mathrm{brems}$ reaches 2.76 (Wang) while the electrons are cold, but the \textbf{cycle-integrated gain} $G = E_\mathrm{fus}/(E_\mathrm{spark} + E_\mathrm{brems} + E_\mathrm{trans})$ is at most 0.017 for $\tau_E \le 1$~s and \textbf{0.267 even at $\tau_E = 100$~s}; crediting all alpha power to the ions (the most ion-favorable accounting) raises it only to 0.272 (Fig.~\ref{fig:pulsed}).
+These values hold for a clean plasma without ash. Ash and impurities enter $n_e$, $Z_\mathrm{eff}$, and $P_{ie}$. Thermalized alphas with a density of 1\% of $n_i$ lower $M$ by a further 2.2\%, and 5\% lower it by 10\%. In the balance of Ref.~\onlinecite{ochs22}, whose ratio exceeds unity without ash and in which ash affects only the bremsstrahlung, an ash density of 2.6\% of $n_i$ reduces the ratio to unity; that work gives about 2\%. Fully ionized carbon at 1\% of $n_i$ or fully ionized iron at 0.1\% lowers $M$ by 9--10\%.
 
-\textit{Spatial (1-D radial).} A cylindrical steady-state model with prescribed hot-core/cold-edge profiles, charging the conductive transport loss, tests spatial separation of fusion from radiation and ash. At realistic heat diffusivities (Bohm and gyro-Bohm, $B\in[5,20]$~T) the boundary heat conduction exceeds the volume-integrated fusion power by \textbf{$\sim$20$\times$ (gyro-Bohm) to $\sim\!10^4\times$ (Bohm)}; even in the $\chi\to 0$ limit the decoupled profile is sub-marginal, because concentrating fusion in a small hot core reduces the volume-integrated reactivity more than it saves edge bremsstrahlung (Fig.~\ref{fig:radial}). This model prescribes $T_e$ and does not use the exchange term.
+A steady burn must also cover the exhaust power $P_x$. With cold neutral fuel, it is 0.31--0.33 of $P_F$, and the electrons carry 58\% of it. The maxima of $M_x$ are 0.724 (TB), 0.629 (Wang \textit{et al.}), and 0.620 (NS), at ion temperatures between 254 and 267~keV [dotted lines in Fig.~\ref{fig:margins}(a)]. To reach $M_x=1$, the fusion power would have to be larger by factors of 1.58, 1.89, and 1.91, more than $1/M_x$ because $P_x$ and the alpha heating grow with $P_F$. The ratio $P_F/P_B$ would then be 1.41--1.44. A ratio slightly above unity is therefore not sufficient for a self-sustained burn, and no confinement time can compensate for the difference. With external heating, the gain limits are 2.6, 1.7, and 1.6.
 
-Table~\ref{tab:multiregime} consolidates the regimes.
+The gain limit depends on the way in which fuel and ash are exchanged. The two nuclei of one reaction carry the same charge as the three alphas. If the fuel is ionized outside the hot plasma, for example in a cool edge layer, no electrons have to be replaced, and only the alpha part of $P_x$ remains. The gain limits are then 4.1, 2.2, and 2.1. A burn without external heating would require $P_F/P_B=1.15$--1.16, and the fusion power is too small for this by factors of 1.3, 1.6, and 1.6. The loss would be smaller still if the outflowing alphas gave part of their energy to the incoming fuel. Without $P_x$, one obtains $M/(1-M)=10.5$, 3.3, and 3.0, which are upper bounds for any way of refueling. Reference~\onlinecite{chirkov}, whose balance does not contain $P_x$, accordingly finds gains of 5--10 if the thermalized alphas are removed. The high gains expected in Ref.~\onlinecite{put} also refer to a balance without $P_x$.
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{fig4_gain.pdf}
+\caption{Largest gain $P_F/\Pext$ of a steady burn with cold neutral fuel at $n_i=10^{14}$~cm$^{-3}$ as a function of $n_i\tauE$, for immediate removal of the ash (solid lines) and for ash confinement times of $0.1\tauE$ (dashed lines) and $\tauE$ (dotted lines); the dashed and dotted lines are calculated up to $n_i\tauE=10^{17}$~cm$^{-3}$~s. Alphas above $\frac32T_i$ are confined.}
+\label{fig:gain}
+\end{figure}
+
+Figure~\ref{fig:gain} shows how the gain approaches the limits for cold neutral fuel. If the ash is removed at once, a gain of unity requires $n_i\tauE=2.3\times10^{15}$ (TB), $4.5\times10^{15}$ (Wang \textit{et al.}), and $4.9\times10^{15}$~cm$^{-3}$~s (NS), and half of the gain limit is reached at $4.0\times10^{15}$, $3.0\times10^{15}$, and $3.0\times10^{15}$~cm$^{-3}$~s. The ash must leave much faster than the energy, because the reactions produce about 1\% of $n_i$ in alphas per second at this density. With an ash confinement time of $0.1\tauE$, the gain does not exceed 1.16, 0.89, and 0.88 at any $\tauE$; with equal confinement times of ash and energy, it does not exceed 0.52, 0.44, and 0.44. A gain of unity requires $\tauash/\tauE$ below 0.16 (TB), 0.06 (Wang \textit{et al.}), and 0.05 (NS). This is consistent with Ochs \textit{et al.}, who found that a power plant can break even only if the alphas are confined for about a tenth of the energy confinement time or less,\cite{ochs25} and with Chirkov and Kazakov, whose gain does not exceed unity for a finite confinement time of the alphas.\cite{chirkov} The gain of about 5 that Vovkivsky and Chirkov\cite{vovk} reported near $n_p\tau=10^{15}$~cm$^{-3}$~s is larger than our value for TB, which is about 0.7 at $n_p\tauE=10^{15}$~cm$^{-3}$~s even if the ash is removed at once; the relative drift, which can triple the gain in that work, explains only part of this difference.
+
+At higher density, the smaller Coulomb logarithm raises $M_x$ to 0.80, 0.70, and 0.69 at $10^{20}$~cm$^{-3}$ and to 0.896, 0.784, and 0.772 at $10^{24}$~cm$^{-3}$ [Fig.~\ref{fig:margins}(b)], where the gain limits are 8.6, 3.6, and 3.4. Thus $M_x$ remains below unity for all three cross sections, although $M$ with alphas exceeds unity for TB above about $10^{19}$~cm$^{-3}$. Even if no electrons have to be replaced, $M_x$ reaches only 0.98, 0.85, and 0.83 at $10^{24}$~cm$^{-3}$. For TB, this deficit is within the uncertainty of the Coulomb logarithm: if $\ln\Lambda$ of the electron--ion collisions were smaller by 1, $M_x$ would be 1.02, 0.88, and 0.87. For inertial confinement, where the fuel is not exchanged during the burn, $M_x$ is not the relevant quantity.
+
+\subsection{Proton distribution}
+\label{sec:kinetic}
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{fig5_kinetic.pdf}
+\caption{(a) Fusion power relative to that of a Maxwellian. Solid lines, $K$ of Eq.~(\ref{eq:K}), at equal mean energy; the lines for the three cross sections nearly coincide. Symbols, fusion power read from Fig.~4 of Ref.~\onlinecite{put}, relative to that of a Maxwellian at $T_i$ with TB (squares) and with the cross section plotted in Fig.~2 of that work (circles); dashed line, solution of the equations printed there, with TB. The symbols and the dashed line do not refer to equal mean energy. (b) Proton distribution relative to the Maxwellian at $T_i=300$~keV for the cross section of Wang \textit{et al.}: without alphas (dash-dotted line), with Coulomb scattering by the alphas (dashed line), and with Coulomb and nuclear scattering by the alphas (solid line).}
+\label{fig:kinetic}
+\end{figure}
+
+At fixed mean energy, the fusion alphas hardly change the fusion power. Between 150 and 600~keV, the kinetic factor $K$ lies between 0.996 and 1.005 for all three cross sections [Fig.~\ref{fig:kinetic}(a)]; if all alphas are born with the same energy, it reaches 1.008. Figure~\ref{fig:kinetic}(b) shows the distribution at 300~keV. Coulomb collisions with the alphas drive the protons toward the speed of the alphas, which for 4-MeV alphas corresponds to a proton energy of 1~MeV, and deplete the tail beyond. Coulomb collisions alone, also in Eq.~(\ref{eq:alphas}), would give $K\le1.010$. Nuclear scattering transfers energy in large steps. Compared with Coulomb collisions alone, it raises the distribution above 1.7~MeV, where few reactions occur, and lowers it between 0.4 and 1.7~MeV, where most of them occur, so that $K$ decreases. At higher density, the effect is smaller still: at 300~keV, $K$ lies between 1.000 and 1.004 for $10^{20}$ and $10^{24}$~cm$^{-3}$ (TB and Wang \textit{et al.}). Even an externally supplied alpha density of 8\% of $n_i$, about five times the density that fusion sustains, gives only $K=1.018$ at this temperature (Wang \textit{et al.}). Rider drew a similar conclusion from calculations for other fuels and expected it to hold for \pB\ as well: nuclear elastic scattering raises the reactivity mainly through the mean ion energy, and a comparison that leaves the energy of the tail out of the mean energy overestimates the effect.\cite{riderphd}
+
+For one class of distributions, the sign of the effect follows from a simple argument. Let $g(T_p)$ be the reactivity of protons at temperature $T_p$ with boron at $T_i$. If $g$ lies below its tangent at $T_p=T_i$ for all $T_p$, then every superposition of Maxwellian proton distributions with positive weights and the mean energy $\frac32T_i$ has a lower fusion power than the single Maxwellian. We find that this holds up to $T_p=1500$~keV for all $T_i$ from 226 (TB), 220 (Wang \textit{et al.}), and 214~keV (NS) up to 800~keV. In the temperature range of interest, a hot Maxwellian tail balanced by a colder Maxwellian bulk therefore reduces the fusion power. Onofrio \textit{et al.}\ used this criterion for D--D and D--T plasmas, where a bimodal distribution is favorable at low mean energy.\cite{onofrio}
+
+The argument does not cover distributions that are concentrated near the resonance. The calculated distribution is a weak example: $f/f_M$ has a small local maximum near 0.6~MeV [Fig.~\ref{fig:kinetic}(b)], so that $K$ can slightly exceed unity. At equal mean energy, prescribed proton tails raise the fusion power by up to 25\%,\cite{liu26} drifting and slowing-down distributions can also raise the reactivity,\cite{kong} and distributions optimized for this purpose can exceed the reactivity of a Maxwellian by 50--300\%.\cite{xiewang} Distributions with effects of this size must be sustained by external or recirculated power; the fusion alphas do not produce them [Fig.~\ref{fig:kinetic}(b)]. For dense, inertially confined fuel, studies of knock-on protons find that these add at most about 1--3\% to the thermal reactions\cite{bel,hirose} and that no chain reaction (avalanche) develops.\cite{borscz}
+
+Our results differ from those of Ref.~\onlinecite{put}. The fusion power in its Fig.~4 exceeds that of a Maxwellian at $T_i$ with TB by 14\% at 150~keV, 11\% at 300~keV, and 2\% at 600~keV. Part of this excess may come from the cross section. The curve for the Sikora--Weller data in Fig.~2 of that work lies about 40\% above TB between 0.25 and 0.37~MeV, although TB fits these data to within about 10\%. This curve would give a Maxwellian reactivity larger by 8\%, 4\%, and 3\%. We solved the equations printed there with TB, applying the thermal correction of the slowing-down rate to protons only, as in its Fig.~B1, and obtained a decrease instead, by 7\%, 2\%, and 3\% [dashed line in Fig.~\ref{fig:kinetic}(a)]. In this solution the electrons cool the protons, whose mean energy at $T_i=300$~keV is only 94\% of $\frac32T_i$. Our own operator gives a similar decrease, by 5\%, 2\%, and 3\% with the cross section of Wang \textit{et al.}, if the field protons are kept Maxwellian at $T_i$ and the heating term of Eq.~(\ref{eq:protons}) is omitted.
+
+In the printed equations, the published fusion power at 300~keV would require about six times the alpha density that fusion sustains, or four times with the cross section plotted in that work. The alphas would then have to give the protons 1.9 or 1.4 times the fusion power, although they carry only 1.13 times the fusion power. With the plotted cross section, the printed equations reproduce the published curve to within 3\% if the alpha density is tripled or if the electron terms are omitted, but we cannot tell whether either is the origin of the difference. The authors note themselves that the kinetic processes can raise or lower the fusion power by about 10\%, depending on the details.\cite{put} Tentori and Belloni expected an even larger increase because Ref.~\onlinecite{put} apparently did not include nuclear scattering.\cite{tb} We find that, at fixed mean energy, nuclear scattering lowers the maximum of $K$ from 1.010 to 1.005.
+
+\subsection{Electrons below their self-consistent temperature}
+\label{sec:recovery}
+
+The radiation could be reduced by keeping the electrons colder than the power balance dictates. This requires that the power $X=P_{ie}+P_{\alpha e}-P_B-P_{xe}$ be withdrawn from the electrons. If a fraction $\eta_r$ of $X$ is returned to the ions, a burn without external heating requires $P_F=P_B+P_x+(1-\eta_r)X$. Minimized over $T_i$, $T_e$, and $f_B$ for cold neutral fuel, the necessary $\eta_r$ is 0.95 (TB), 0.97 (Wang \textit{et al.}), and 0.97 (NS), at $T_e=69$, 57, and 53~keV. The withdrawn power $X$ is then 4.7, 8.4, and 9.2 times the fusion power. This is an example of the general result that maintaining a plasma far from equilibrium requires a recirculated power larger than the fusion power.\cite{rider} With external heating, a smaller returned fraction is already useful: above $\eta_r\approx0.7$, the gain exceeds the limit for cold neutral fuel of Sec.~\ref{sec:burn}, and for $\eta_r=0.85$ it reaches 3.7 (TB), 2.2 (Wang \textit{et al.}), and 2.0 (NS).
+
+\subsection{Pulsed and nonuniform plasmas}
+\label{sec:pulsed}
 
 \begin{figure*}
-\centering
-\includegraphics[width=0.72\textwidth]{pulsed_timeseries.pdf}\\[6pt]
-\includegraphics[width=0.72\textwidth]{pulsed_Gmap.pdf}
-\caption{Time-dependent two-temperature model. Top: $T_i(t)$, $T_e(t)$ and $P_\mathrm{fus}(t)$, $P_\mathrm{brems}(t)$ for representative pulses, showing the transient $T_e<T_i$ window (instantaneous $P_\mathrm{fus}/P_\mathrm{brems}$ up to 2.76). Bottom: cycle-integrated gain $G$ over the $(T_{i,0}, \tau_E)$ plane; $G < 0.27$ everywhere, including $\tau_E = 100$~s.}
+\includegraphics[width=\textwidth]{fig6_pulsed_radial.pdf}
+\caption{(a) Pulsed model: maxima over $T_i(0)$ of the gain $G_p$ (fusion energy over initial thermal energy) and of $M_p$ (fusion energy over radiated and conducted energy) as functions of the energy confinement time at $n_i=10^{14}$~cm$^{-3}$ and $f_B=0.15$. (b) Radial model with $a=1$~m and $q=1.5$, colors as in (a): conducted power that must leave the plasma, divided by the total fusion power; minimum over $B=5$--20~T.}
 \label{fig:pulsed}
 \end{figure*}
 
-\begin{figure*}
-\centering
-\includegraphics[width=\textwidth]{radial_profiles.pdf}\\[6pt]
-\includegraphics[width=\textwidth]{radial_Pnet_maps.pdf}
-\caption{One-dimensional radial model. Top: hot-core/cold-edge profiles and the conductive power crossing each radius versus the cumulative fusion power (transport exceeds fusion by $\sim\!10^4\times$ at Bohm, $B=10$~T). Bottom: $P_\mathrm{net}/\!\int\! P_\mathrm{brems}$ and $\log_{10}(P_\mathrm{transport}/\!\int\! P_\mathrm{fus})$ over the $(T_{i,\mathrm{core}}, B)$ plane for Bohm and gyro-Bohm diffusivity.}
-\label{fig:radial}
-\end{figure*}
+In the pulsed model at $n_i=10^{14}$~cm$^{-3}$ and $f_B=0.15$, the fusion energy remains below the initial thermal energy [Fig.~\ref{fig:pulsed}(a)]. For $\tauE\le1$~s, the gain $G_p$ reaches only 0.048 (TB) and 0.040 (Wang \textit{et al.}). For $\tauE=100$~s, it reaches 0.68 and 0.56, and the fusion energy covers up to 52\% and 45\% of the radiated and conducted energy. If the alphas gave all their energy to the ions, $G_p$ would reach 0.70 and 0.57. Initial ratios $T_e/T_i$ between 0.05 and 0.4 and a final temperature of 40~keV change $G_p$ at 100~s by $-6\%$ to $+1\%$. At fixed $n_i\tauE$, the results depend on density only through the Coulomb logarithm, but this dependence is not weak: for $f_B=0.2$ and $n_i\tauE=10^{16}$~cm$^{-3}$~s, $G_p$ rises from 0.72 and 0.58 at $10^{14}$~cm$^{-3}$ to 1.08 and 0.85 at $10^{24}$~cm$^{-3}$, where the fusion energy covers up to 64\% and 57\% of the losses. At the maxima of $G_p$ for $n_i\tauE=10^{16}$~cm$^{-3}$~s, 42--53\% of the boron has reacted. Chirkov and Kazakov estimated a gain of about unity if all boron reacts,\cite{chirkov} and time-dependent calculations by Levush and Cuperman gave a fusion energy close to but smaller than the bremsstrahlung loss.\cite{levush}
 
-\begin{table*}
-\caption{Multi-regime summary (Wang cross section, strict accounting).}
-\label{tab:multiregime}
-\begin{ruledtabular}
-\begin{tabular}{llll}
-Regime & Quantity & Result & Threshold \\
-\colrule
-Thermal & peak $P_F/P_B$ & 0.805 (TB 0.967; NS 0.779) & below \\
-Kinetic & peak $P_F/P_B$, same mean energy & $\le 0.823$ (Coulomb drive); 0.811 at $p = 0.05$ with SigmaCalc $F$ & below \\
-Combinatorial & positive samples / $4.19\times10^6$ & 0 (sample max $-0.285$; global max $-0.211$) & none \\
-Transient & cycle gain $G$ & $\le 0.017$ ($\tau_E \le 1$~s); $\le 0.267$ ($\tau_E = 100$~s) & $\ll 1$ \\
-Spatial 1-D & $P_\mathrm{transport}/P_\mathrm{fus}$ (realistic $\chi$) & $\sim$20$\times$ -- $\sim\!10^4\times$ & $\gg 1$ \\
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
+At $10^{26}$--$10^{27}$~cm$^{-3}$ and without heat conduction, Ochs \textit{et al.}\ found gains of about 2 for $T_e(0)=T_i(0)$ and of 2.2--2.8 for $T_e(0)=0.2T_i(0)$.\cite{ochs26} For these conditions and pulses that end at $T_i=40$~keV, the largest gains of our model over $T_i(0)$ and $f_B$ are 1.2--1.3 and 1.6--1.8 with TB. They rise to 1.7--1.9 and 2.1--2.4 if we adopt the factor for nonthermal protons and the electron energy $\frac32T_e$ of that work and the cross section plotted in Ref.~\onlinecite{put}. These maxima lie at $T_i(0)=150$--340~keV and $f_B=0.21$--0.23. In all cases, the fusion energy covers at most 77\% of the radiated energy.
+
+In the radial model with $a=1$~m, heat conduction exceeds the fusion power by far [Fig.~\ref{fig:pulsed}(b)]. The smallest ratios are $8.4\times10^3$ with Bohm diffusivity and 17 with gyro-Bohm diffusivity for TB, and $9.7\times10^3$ and 20 for Wang \textit{et al.}; they occur for the coolest core, 200~keV, and the strongest field, 20~T. The conducted power divided by the fusion power decreases as $a^{-2}$ (Bohm) or $a^{-3}$ (gyro-Bohm). Because conduction also covers the excess of radiation outside $r_m$, the power that must leave falls to the fusion power already at $a\approx70$~m with Bohm and at $a\approx2.2$~m with gyro-Bohm diffusivity. The ratio of bremsstrahlung to fusion power does not depend on $a$. Even without conduction, the ratio of the total fusion power to the total bremsstrahlung reaches only 0.81 (TB) and 0.67 (Wang \textit{et al.}) for $q=1.5$, and 0.89 and 0.74 for $q=1$, because the cooler edge radiates but produces little fusion power.
 
 \section{Discussion}
 
-\textit{What decides the thermal verdict.} The ledger shows that, for p-$^{11}$B, the electron energy balance is as consequential as the nuclear data. A factor two in the exchange rate moves the Wang margin from 0.805 to 0.995; a Coulomb logarithm of 15 instead of $\approx$19.7 moves it by 8\%; the bremsstrahlung formula and the relativistic exchange factor contribute 3.4\% and 2.8\%. With the standard choices no modern evaluation reaches thermal ignition; margins above unity appear only when the exchange is weakened (lower $\kappa$ or $\ln\Lambda$) or when the relativistic exchange factor is omitted and the Rider bremsstrahlung form is used (TB reaches 1.018 in Wang's equations). Because published margins lie within a few percent of unity, we suggest that p-$^{11}$B power balances report, alongside the cross section, the exchange normalization, the Coulomb logarithm and its argument, the relativistic corrections, the alpha-to-electron partition, the bremsstrahlung formula, and the fuel mix; the released ledger evaluates any such configuration.
+With cold neutral fuel, the deficit in fusion power is a factor of 1.6--1.9. It exceeds the difference between the cross sections and the effect of every change listed in Table~\ref{tab:fuel}. Even a combination of favorable changes, namely a main resonance stronger by 10\%, an exchange weaker by 5\%, the radiation formula of Ref.~\onlinecite{rider} (1997), a single birth energy for all alphas, and $K=1.008$, raises $M$ with alphas only to 0.99 (TB), 0.83 (Wang \textit{et al.}), and 0.81 (NS) and $M_x$ only to 0.77, 0.67, and 0.66.
 
-\textit{Relation to published results.} Our cross-section results agree with Ref.~\onlinecite{wang}; we differ on its energy balance, which we could not reproduce from the stated equations. The $\approx$3\% kinetic margins of Refs.~\onlinecite{put,ochs22} are close to our TB Coulomb-drive value (0.990) and use an exchange rate consistent with ours; the residual is within the ledger entries identified here. More restrictive conclusions for inertial and dense-plasma routes\cite{baal,ochs26,moro} are consistent with the present picture.
+Polarizing the nuclear spins is predicted to raise the cross section by a factor of up to 1.6.\cite{dmitriev,ahmed} This factor applies to the main resonance only; if the whole reactivity is nevertheless multiplied by it, which overestimates the effect, we obtain $M_x=1.01$ (TB), 0.89 (Wang \textit{et al.}), and 0.88 (NS) at $n_i=10^{14}$~cm$^{-3}$ with cold neutral fuel. A burn without external heating and without heat conduction would then be marginal for the largest cross section and impossible for the others. If no electrons have to be replaced, the factor of 1.6 would be more than sufficient for TB and marginal for the other two (Sec.~\ref{sec:burn}). Without such an increase, the ion--electron exchange would have to fall to 25\%, 14\%, and 13\% of its classical value for a burn with cold neutral fuel. Even strong magnetic fields were found not to suppress this exchange strongly under the conditions of a dense plasma focus.\cite{baal} Higher density alone is not sufficient either [Fig.~\ref{fig:margins}(b)]; together with the factor of 1.6, it would raise $M_x$ for cold neutral fuel to unity near $10^{21}$ (Wang \textit{et al.}) and $2\times10^{21}$~cm$^{-3}$ (NS).
 
-\textit{Non-equilibrium routes.} The net-power budget, the transient model, and the 1-D model are three realizations of the recirculating-power limit on non-equilibrium fusion systems:\cite{rider} maintaining the non-thermal feature that helps---a suprathermal tail, a two-temperature state, a spatial gradient---costs more than it returns once the maintenance cost is charged, as Liu \textit{et al.} also find for non-thermal steady states with modern cross sections.\cite{liu25} The global sensitivity analysis makes this quantitative: $T_e/T_i$ carries 81\% of the variance, and the technology levers matter only at the corner where all of them sit at idealized ceilings simultaneously. The requirement frontier states what would change the conclusion for the Wang cross section: channeling efficiencies above 0.67 or driven-tail fractions above 0.80.
+The gain limit does not exclude an externally heated plasma as a source of electricity. If the power $P_F+\Pext$ that leaves the plasma is converted to electricity with the efficiency $\eta_c$, and electricity is converted to ion heating with the efficiency $\eta_h$, a plant breaks even when $\eta_c\eta_h(1+G)=1$. With Eq.~(\ref{eq:gain}), this requires
+\begin{equation}
+\eta_c\eta_h\ge1-M_x ,
+\label{eq:plant}
+\end{equation}
+that is, at least 0.28 (TB), 0.37 (Wang \textit{et al.}), and 0.38 (NS) with cold neutral fuel and 0.20, 0.31, and 0.32 if no electrons have to be replaced, in both cases without heat conduction and without ash. With cold neutral fuel, bremsstrahlung carries 77--81\% of the power that leaves the plasma, so that $\eta_c$ is mainly the efficiency of converting x rays to electricity. Equation~(\ref{eq:plant}) is the breakeven condition of Refs.~\onlinecite{ochs25} and \onlinecite{ochs24}, written in terms of $M_x$; Ochs and Fisch emphasized that a plant can break even without ignition.\cite{ochs24}
 
-\textit{What could change the conclusion.} (1) The strength of the 0.6~MeV resonance: $\pm 10\%$ moves the Wang margin by $\pm 4\%$, insufficient to cross threshold. (2) Kinetic effects beyond the isotropic speed model: here the shape-only gain is at most 3\%, and kinetic margins above unity appear only when bulk proton heating is credited at fixed $T_i$ [Fig.~\ref{fig:sens2d}(b)]; anisotropic or beam-sustained tails are outside the model. (3) The Coulomb logarithm and relativistic exchange at $T_e \approx 150$--200~keV, where the nonrelativistic NRL expression and the Putvinski factor are the standard but not the only choices. (4) Transport beyond the 0-D/1-D scope: a positive island surviving a full transport calculation would not be excluded here, but each regime was biased toward the optimistic side where assumptions were required.
+Ahmad \textit{et al.}\ found windows of net energy gain for prescribed ratios $T_e/T_i$ of 0.25 and 0.5,\cite{ahmad} and Liu \textit{et al.}\ found an optimum between 0.4 and 0.6;\cite{liu25} the reactor design of Ref.~\onlinecite{enn} assumes 0.25. In a steady plasma, this ratio is not a free parameter, as Refs.~\onlinecite{liu25} and \onlinecite{zli} also point out. The power balance gives 0.51--0.56 at the maxima of $M$ and $M_x$ for $n_i=10^{14}$~cm$^{-3}$. Lower ratios result from heat losses of the electrons, which external heating must cover (0.41 at $n_i\tauE=10^{15}$~cm$^{-3}$~s for TB, where the gain is 0.6), from a higher density (0.40 at $10^{24}$~cm$^{-3}$ for TB), or from the recovery described in Sec.~\ref{sec:recovery}.
 
-\section{Conclusion}
+The calculation has several limitations. First, it relies on the evaluated cross sections. If the main resonance is as weak as the measurement of Refs.~\onlinecite{taskaev} and \onlinecite{bikchurina} indicates, $M$ (Table~\ref{tab:fuel}) and therefore also $M_x$ are smaller. With the larger cross section plotted in Fig.~2 of Ref.~\onlinecite{put}, the maximum of $M$ would be 1.00 for pure fuel and 0.94 with alphas, and the gain limits would be 2.9 and 4.8 for cold neutral and for ionized fuel. Second, all distributions are isotropic, the electrons are Maxwellian, and protons and boron share one temperature. From the energy balance of the boron ions, we estimate that the two ion temperatures differ by less than 4~keV in the steady burn, which changes $M_x$ by 0.1\%. The depletion of slow electrons by collisions with ions,\cite{ridercatto} which the model neglects, raises $M$ by 0.6\%. Third, nuclear elastic scattering on boron and among protons is not included; the latter would bring the proton distribution closer to a Maxwellian. Fourth, the plasma is assumed to be optically thin. At $n_i=10^{24}$~cm$^{-3}$, the mean free path for Thomson scattering is about 1~cm, and a larger plasma would exchange energy with its radiation by Compton scattering, so that the limits at this density are formal values.
 
-A reproducible ledger of modeling choices shows that the thermal ignition margin of proton--boron-11 is decided by the electron energy balance as much as by the cross section. With the Braginskii exchange at the evaluated Coulomb logarithm, relativistic corrections, and classical alpha slowing-down, the peak Maxwellian fusion-to-bremsstrahlung ratio is 0.967 (Tentori--Belloni), 0.805 (Wang), and 0.779 (Nevins--Swain); halving the exchange rate or lowering the Coulomb logarithm moves these values by as much as the spread between cross sections, and a published thermal margin of 1.10 could not be reproduced from its stated equations. At the same mean proton energy, the alpha-driven kinetic tail raises the peak ratio by at most 3\%; larger apparent gains are bulk proton heating. In a four-term net-power budget, $T_e/T_i$ controls 81\% of the variance, the global strict-accounting maximum for the Wang cross section is $-0.21$, and a positive budget would require channeling efficiencies of at least 0.67; transient and one-dimensional regimes do not alter this. The ledger, the sensitivity analysis, and every figure are released for reuse.
+Fifth, $M_x$ does not contain synchrotron radiation. In a magnetic field whose pressure equals the plasma pressure, 4.4~T for the steady burn at $n_i=10^{14}$~cm$^{-3}$, the electrons emit about 70 times $P_B$, so that the loss depends on reabsorption and wall reflection and can exceed $P_B$. A synchrotron loss of 10\% of $P_B$ makes the ratio of $P_F$ to the total radiated power 6\% smaller than $M$, and one of 50\% of $P_B$ lowers the gain limit for TB from 2.6 to 1.4. For magnetically confined plasmas, the gain limits are therefore upper bounds. Pressure limits, stability, and engineering constraints are not considered. Finally, external heating that maintains fast protons near the resonance, or waves that transfer the alpha energy to protons, add reactions that are not thermal.\cite{ochs22,kolmes22} The gain limits derived here do not apply to such plasmas.
 
-\section{Author declarations}
+\section{Conclusions}
 
-\subsection{Conflict of interest}
+We have calculated the power balance of thermal \pB\ plasmas for three evaluations of the cross section (Tentori--Belloni, Wang \textit{et al.}, and Nevins--Swain, in this order below), including the alpha particles that the reactions sustain and the energy that the exhaust carries away. At an ion density of $10^{14}$~cm$^{-3}$, the largest ratio of fusion power to bremsstrahlung is 0.967, 0.805, and 0.779 for pure fuel and 0.913, 0.767, and 0.747 with the alphas. A burn without external heating is therefore impossible at this density, even without losses by exhaust and heat conduction. With cold neutral fuel, it would require a ratio of about 1.4, and the fusion power is too small for this by factors of 1.6--1.9 even with perfect confinement. With external heating and without recovery of heat from the electrons or the exhaust, the gain at this density cannot exceed about 2.6, 1.7, and 1.6 with cold neutral fuel, or 4.1, 2.2, and 2.1 if no electrons have to be replaced because the fuel enters the plasma already ionized. With cold neutral fuel, a gain of unity requires $n_i\tauE$ of at least $2\times10^{15}$ to $5\times10^{15}$~cm$^{-3}$~s, depending on the cross section, and an ash confinement time much shorter than $\tauE$.
+
+The published ratios of 1.02--1.09 of Refs.~\onlinecite{put,ochs22,liu25,liu26} follow mainly from a constant, smaller Coulomb logarithm and the omitted alpha heating of the electrons or from a fusion power raised by 10\% for nonthermal protons. For the ratios of 1.02 and 1.01 of Ref.~\onlinecite{chirkov}, which does not state its Coulomb logarithm, we obtain 0.99 and 0.96. The published maximum of 1.095 of Ref.~\onlinecite{wang} corresponds to a constant ratio of electron to ion temperature, whereas its printed equations give 0.847 with our Coulomb logarithm for $n_i=10^{14}$~cm$^{-3}$. At fixed mean proton energy, the fusion alphas change the fusion power by less than 1\%, so that we do not confirm an increase of 10\% by nonthermal protons. With cold neutral fuel, colder electrons allow a burn without external heating only if at least 95\% of the power withdrawn from them is returned to the ions. In the pulsed model, the fusion energy does not cover the losses, and in the radial model, a cooler edge lowers the ratio of fusion power to bremsstrahlung.
+
+Within this model and without recovery of heat from the electrons or the exhaust, a steady thermal \pB\ burn needs continuous external heating at all densities considered, $10^{14}$--$10^{24}$~cm$^{-3}$. Up to $10^{16}$~cm$^{-3}$, its gain stays below 3 with cold neutral fuel and below 5 if no electrons have to be replaced. At $10^{24}$~cm$^{-3}$, the deficit for the Tentori--Belloni cross section is within the uncertainty of the Coulomb logarithm if no electrons have to be replaced. At $10^{14}$~cm$^{-3}$, a burn without external heating would need a fusion rate 1.3--1.9 times as large as the present cross sections provide. These limits do not apply to inertially confined fuel, which is not exchanged during the burn. A precise measurement of the 0.6-MeV resonance would show how large the deficit is.
+
+\begin{acknowledgments}
+AI tools were used throughout this work, including for tasks that affect its results. With Claude Code (Anthropic; versions 2.1.181--2.1.358, models Claude Opus~4.8, Opus~5.5, and Opus~5.6, June to December 2026), the simulation, analysis, and plotting code was written, tested, and run; data points were read from the figures of Refs.~\onlinecite{put}, \onlinecite{chirkov}, and \onlinecite{wang}; the literature was searched and bibliographic records were checked; and the manuscript was drafted, edited, and audited. Claude Haiku~5.5 was used in the same application for some literature searches. The comparison of published balances within one common model was proposed by Claude Opus~5.5. A first version of the code was written in May 2026 with Claude (Anthropic; version not recorded). Of the three additional programs described in Appendix~\ref{app:numerics}, the first was written with Codex (OpenAI; version 0.142.3, model GPT-5.5, June and July 2026) from a written description of the physics and of the main results, without being given the main code; its Coulomb logarithm was later changed to that of Ref.~\onlinecite{nrl} with Claude Code. The second was written with Claude Code (Opus~5.6) from the text of this paper before the main code was opened; two conventions were then taken from the main code. The third was written with Claude Code (Opus~5.6) from the second program and the text of this paper, from which all results for $K$ had been removed; the main code for this calculation was not opened, and two test cases were afterwards redefined to match ours. Drafts were reviewed with Codex (models GPT-5.5 and gpt-6.3-astra), DeepSeek (DeepSeek), Gemini (Google), and other assistants whose names or versions were not recorded. All figures are drawn by the released scripts from computed or cited data. The author directed the work, approved the analysis plan, and takes full responsibility for the content.
+\end{acknowledgments}
+
+\section*{Author declarations}
+
+\subsection*{Conflict of interest}
 The author has no conflicts to disclose.
 
-\subsection{Author contributions}
+\subsection*{Author contributions}
 \textbf{Mehmet Enes S\"uzek:} Conceptualization; Methodology; Software; Validation; Formal analysis; Writing -- original draft; Writing -- review and editing.
 
-\section{Data availability}
-
-All numerical results are reproduced by the released code in the environment pinned in \path{requirements.txt} (Python 3.11.3, numpy 2.4.4, scipy 1.17.1, matplotlib 3.10.9). All code and data are archived at Zenodo (all-versions DOI: 10.5281/zenodo.20080162, which resolves to the latest release, v3.0), and are also available at \url{https://github.com/msyrt-sys/pB11-kinetic-ignition}. Each figure and table is generated by a named script with its CSV output:
-\begin{itemize}
-\item Table~\ref{tab:reactivity}, Figure~\ref{fig:xsec} --- \path{scripts/fig_cross_sections.py} (cross sections + reactivity); a $\langle\sigma v\rangle$ benchmark gate verifies the integrator to $<$0.15\%.
-\item Table~\ref{tab:ledger}, Figure~\ref{fig:ledger} --- \path{scripts/margin_ledger.py} (+ \path{ledger_*.csv}); thermal optimum also in \path{scripts/benchmark_suite.py} (+ \path{bench_*.csv}).
-\item Table~\ref{tab:decomp} --- \path{scripts/kinetic_decomposition.py} (+ \path{kinetic_decomposition*.csv}; nuclear factor from SigmaCalc with \path{PB11_F_SOURCE=sigmacalc}, full Rosenbluth alpha coefficients with \path{USE_FULL_TRUBNIKOV=1}).
-\item Figure~\ref{fig:sens2d} --- \path{scripts/sensitivity_analysis_2d.py} (\path{--metric shape|apparent}, each with both nuclear factors; + \path{sensitivity_2d_grid*.csv}, \path{sensitivity_2d_summary*.csv}) and \path{scripts/fig_kinetic.py}.
-\item Tables~\ref{tab:sigmaE}--\ref{tab:fpverify}, Appendix~\ref{app:F} --- \path{scripts/cross_section_table.py} (+ \path{sigma_E_table.csv}), \path{scripts/rmatrix_parameters.py} (+ \path{rmatrix_parameters.csv}, \path{rmatrix_vs_sigmacalc.csv}), \path{scripts/fp_convergence.py} (+ \path{fp_convergence.csv}).
-\item Figure~\ref{fig:mc}(a) --- \path{scripts/alpha_channeling_montecarlo.py} (+ \path{montecarlo_*.csv}); includes a mandatory interpolation self-check ($<$0.1\%).
-\item Figure~\ref{fig:mc}(b), Table~\ref{tab:levers} --- \path{scripts/sobol_indices.py} (+ \path{sobol_indices.csv}, \path{requirement_frontier.csv}).
-\item Figure~\ref{fig:pulsed} --- \path{scripts/pulsed_0d_model.py} (+ \path{pulsed_*.csv}); interpolation self-check ($<$0.1\%).
-\item Figure~\ref{fig:radial} --- \path{scripts/radial_1d_model.py} (+ \path{radial_*.csv}); interpolation self-check ($<$0.1\%) and a uniform-profile $\to$ 0-D reduction self-check ($<$1\%).
-\end{itemize}
-The second implementation of Sec.~II.I is in \path{validation/} with its output \path{p11b_results.json}.
+\section*{Data availability}
+The data that support the findings of this study are openly available in Zenodo at \url{https://doi.org/10.5281/zenodo.20080162}, Ref.~\onlinecite{code}. The archive contains the code, tests, and the numerical values behind every table and figure. No nuclear data tables are redistributed; the three cross sections are computed from the published parameters. The archive also contains values read from figures of other publications, among them the cross-section curve in Fig.~2 of Ref.~\onlinecite{put}.
 
 \appendix
 
-\section{Cross-section inputs}\label{app:sigma}
+\section{Proton--alpha scattering}
+\label{app:palpha}
 
-Table~\ref{tab:sigmaE} lists $\sigma(E)$ of the three parameterizations at selected center-of-mass energies, evaluated by the functions used in the reactivity integrator (the 150~keV entry lies on the flank of the narrow 148~keV resonance). The NS parameterization is set to zero above its 3.5~MeV validity bound. The reactivity integral runs from 0.5~keV to 9.76~MeV (trapezoidal rule, 10\,499 nodes); energies above 3~MeV contribute less than 0.07\% of $\langle\sigma v\rangle$ at 300~keV.
+The cross section of elastic scattering of protons on $^4$He is calculated from the Coulomb amplitude and the nuclear phase shifts $\delta$ of the partial waves $S_{1/2}$, $P_{1/2}$, and $P_{3/2}$. It includes the Coulomb phases and the spin-flip amplitude. The phase shifts follow from the Coulomb-modified effective-range expansion
+\begin{equation}
+\begin{split}
+C_0^2k\cot\delta_0&=-\frac1a+\frac r2k^2-2k_Ch,\\
+C_0^2(1+\eta^2)k^3\cot\delta_1&=-\frac1a+\frac r2k^2-\frac P4k^4\\
+&\quad-2k_Ck^2(1+\eta^2)h,
+\end{split}
+\label{eq:ere}
+\end{equation}
+where $a$ is the scattering length (for $P$ waves, the scattering volume), $r$ the effective range, and $P$ the shape parameter of the respective partial wave, $k$ is the wave number, $k_C=2e^2\mu/\hbar^2$ with the reduced mass $\mu$, $\eta=k_C/k$, $C_0^2=2\pi\eta/(e^{2\pi\eta}-1)$, $h=\mathrm{Re}\,\psi(i\eta)-\ln\eta$, and $\psi$ is the digamma function. The parameters are those of the phase-shift analysis of Arndt \textit{et al.},\cite{arndt} as tabulated in Refs.~\onlinecite{higa} and \onlinecite{koenig}: $a=4.97$~fm and $r=1.295$~fm for $S_{1/2}$; $a=-19.36$~fm$^3$ and $r=0.349$~fm$^{-1}$ for $P_{1/2}$; and $a=-44.83$~fm$^3$, $r=-0.365$~fm$^{-1}$, and $P=-2.39$~fm for $P_{3/2}$. The $P_{3/2}$ wave has a resonance pole at 1.64~MeV with a width of 1.31~MeV (center of mass), the ground state of $^5$Li.
 
-\begin{table}[h]
-\caption{Fusion cross section $\sigma(E)$ (mb) at selected CM energies; same $S$-factor functions as the reactivity integrator. Full values with $S(E)$ in \texttt{figures/sigma\_E\_table.csv}.}
-\label{tab:sigmaE}
+The kinetic equations use the excess $\sigma_x(\theta)$ of the differential cross section over that of pure Coulomb scattering; this excess contains the nuclear and the interference terms. For alphas on protons at rest and $\ln\Lambda\approx25$, it adds 4\% to the Coulomb momentum transfer at an alpha energy of 3~MeV, 17\% at 5~MeV, and 111\% at 8~MeV. In Eq.~(\ref{eq:alphas}) it is represented by the moments of the velocity change $\Delta\mathbf v$ per unit time: $\frac12\langle\Delta v_\parallel^2\rangle$ is added to $D_\alpha$, and $-\langle\Delta v_\parallel\rangle+(2v^2)^{-1}d(v^2\langle\Delta v_\parallel^2\rangle)/dv-\langle\Delta v_\perp^2\rangle/2v$ to $A_\alpha$, where $\langle\Delta v_\perp^2\rangle$ is the sum over the two perpendicular directions; angles with $\sin(\theta/2)<10^{-3}$ are left out. In Eq.~(\ref{eq:protons}), scattering through center-of-mass angles with $\sin(\theta/2)>0.2$ is described by
+\begin{equation}
+\mathcal B[f]=\int\!d^3v_\alpha\!\int\!d\Omega\,u\,\sigma_x\,[f(\mathbf v')f_\alpha(\mathbf v_\alpha')-f(\mathbf v)f_\alpha(\mathbf v_\alpha)],
+\label{eq:boltzmann}
+\end{equation}
+where $u$ is the relative speed and the primes denote the velocities before the collision. The kinematics include the recoil of the alphas, whose distribution is kept fixed. Smaller angles contribute to $A$ and $D$ through the first two velocity moments. If such an operator is also used in Eq.~(\ref{eq:alphas}), $P_{\alpha e}$ decreases by 2\%, the maxima of $M$ and $M_x$ increase by less than 0.1\%, and $K$ at 300~keV increases by $4\times10^{-4}$ (Wang \textit{et al.}) and $6\times10^{-4}$ (TB).
+
+\section{Collision coefficients, numerical tests, and additional programs}
+\label{app:numerics}
+
+For a test particle of mass $m$ and charge number $Z$ and field particles with the subscript $f$, let $C=4\pi(ZZ_fe^2/m)^2\ln\Lambda$. A Maxwellian field gives $D=(Cn_fT_f/m_fv^3)[\mathrm{erf}(y)-2\pi^{-1/2}y\,e^{-y^2}]$ and $A=(mv/T_f)D$ with $y=v/(2T_f/m_f)^{1/2}$. An isotropic field distribution $f_f$ gives
+\begin{equation}
+\begin{split}
+D&=\frac C3\left[\frac1{v^3}\int_{v'<v}\!v^{\prime2}f_f\,d^3v'+\int_{v'>v}\!\frac{f_f}{v'}\,d^3v'\right],\\
+A&=\frac{Cm}{m_fv^2}\int_{v'<v}\!f_f\,d^3v' .
+\end{split}
+\label{eq:coefficients}
+\end{equation}
+The coefficients for electrons are multiplied by $R$.
+
+\begin{table}
+\caption{Largest changes of the results in tests of the numerical methods (upper part) and of model assumptions (lower part). $M$ is the maximum with alphas at $n_i=10^{14}$~cm$^{-3}$ for the three cross sections; $\Pext$ is compared for steady burns near the maxima of $M_x$. $K$ is evaluated for the cross section of Wang \textit{et al.}\ at 300~keV. A single birth energy keeps its thermal broadening. In the last row, which covers 150--600~keV, diffusion with a constant coefficient replaces the last term of Eq.~(\ref{eq:protons}). The changes of $K$ are absolute; all others are relative. The reference calculations use 400 cells for alphas, 300 cells up to 7 thermal speeds for protons, and the dividing angle $\sin(\theta/2)=0.2$.}
+\label{tab:tests}
 \begin{ruledtabular}
-\begin{tabular}{rrrr}
-$E$ (keV) & TB 2023 & Wang 2027 & NS 2000 \\
+\begin{tabular}{lr}
+Test & Change \\
 \colrule
-100 & 0.696 & 0.687 & 0.687 \\
-150 & 67.3 & 67.1 & 67.1 \\
-200 & 32.4 & 31.6 & 31.6 \\
-300 & 171.2 & 165.0 & 165.0 \\
-400 & 470.7 & 449.9 & 449.9 \\
-500 & 1050 & 901.8 & 901.7 \\
-550 & 1296 & 1057 & 1113 \\
-600 & 1413 & 1097 & 1192 \\
-650 & 1278 & 973.6 & 931.2 \\
-700 & 943.9 & 652.3 & 620.0 \\
-800 & 453.3 & 353.1 & 340.3 \\
-1000 & 296.4 & 225.9 & 240.0 \\
-1500 & 291.8 & 329.3 & 140.3 \\
-2000 & 289.5 & 254.8 & 127.0 \\
-3000 & 480.1 & 378.0 & 171.2 \\
-4000 & 174.1 & 356.3 & 0 \\
-4700 & 67.1 & 542.9 & 0 \\
-5000 & 51.7 & 163.9 & 0 \\
+Reactivity, adaptive quadrature & $6\times10^{-6}$ \\
+$M$, 800 cells for alphas & $1\times10^{-5}$ \\
+$\Pext$ from the total and from the ion balance & 0.04\% \\
+$K$, 600 cells for protons & $2\times10^{-5}$ \\
+$K$, grid up to 8.5 thermal speeds & $<10^{-6}$ \\
+$K$, dividing angle $\sin(\theta/2)=0.1$ or 0.35 & $2\times10^{-5}$ \\
+$K$, finer angular and energy quadrature & $2\times10^{-6}$ \\
+$K-1$, no alphas, no burnup, $T_e=T_i$ & $3\times10^{-5}$ \\
+Energy balance of the pulsed model & $<10^{-5}$ \\
+Conducted power, four times as many radii & $<10^{-4}$ \\
+\colrule
+$M$, ash removed at $1.0T_i$ & $-0.3\%$ \\
+$M$, ash removed at $3.0T_i$ & $+1.0\%$ \\
+$M$, single birth energy $(Q+\bar E)/3$ & $+0.4\%$ \\
+$M$, no nuclear proton--alpha scattering & $-0.5\%$ \\
+$K$, single birth energy $(Q+\bar E)/3$ & $+0.002$ \\
+$K$, nuclear scattering by moments only & $-0.005$ \\
+$K$, heating by diffusion & $4\times10^{-4}$ \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\section{The alpha--proton nuclear elastic factor}\label{app:F}
+Table~\ref{tab:tests} lists the numerical tests. In addition, three programs were written separately from the main code. The first repeats the cross sections, the reactivity, and the thermal power balance. Its reactivities between 75 and 600~keV agree with ours within 0.004\% for TB and Wang \textit{et al.}\ and, if $S(E)$ is continued above 3.5~MeV in both codes, also for NS. For a reduced balance with $f_B=0.15$, $R=1$, $f_{\alpha e}=0$, and the radiation formula printed in Ref.~\onlinecite{wang}, the maxima of $M$ agree within 0.05\%. The second program solves Eq.~(\ref{eq:alphas}) by direct integration and repeats the power balances of Secs.~\ref{sec:fuel} and \ref{sec:alphas}; it shares the cross-section functions and the transport integrals of Appendix~\ref{app:palpha} with the main code. Its maxima of $M$ and $M_x$ agree with ours within 0.002\% for all three cross sections. The third program solves Eq.~(\ref{eq:protons}) in its weak form with cubic splines (Galerkin method) and includes the electrons of the alphas. It has its own code for the scattering amplitude and for $\mathcal B$, shares the cross-section functions with the main code, and takes $T_e$ and the source and collision terms of the alphas from the second program. Its values of $K$ agree with ours within $7\times10^{-5}$ for all three cross sections between 150 and 600~keV and within $1.4\times10^{-4}$ for the other cases at 300~keV that it includes: no alphas, Coulomb collisions alone, an alpha density of 8\% of $n_i$, and $n_i=10^{20}$ and $10^{24}$~cm$^{-3}$.
 
-The factor $F(v_p)$ of Sec.~II.F is computed from a phenomenological phase-shift parameterization of $\alpha$--p elastic scattering, not from a fitted R-matrix: an $S$-wave scattering length $a_S = -1.5$~fm; a $P$-wave Breit--Wigner phase with $E_R = 1.6$~MeV and $\Gamma = 1.5$~MeV (CM), representing the $^5$Li ground state; and a $D$-wave Breit--Wigner phase with $E_R = 3.0$~MeV and $\Gamma = 4.0$~MeV. Widths are energy independent; there is no channel radius, penetrability, spin--orbit splitting, or Coulomb phase on the nuclear partial waves. The parameters were chosen to reproduce the angular structure in Fig.~2 of Ref.~\onlinecite{bel}. Against the SigmaCalc~2.0 evaluation\cite{sigmacalc} at 220 points (22 alpha energies, 0.4--12.4~MeV; 10 proton recoil angles), the parameterized cross section has a median ratio of 1.55 to the evaluation, with only 33\% of points within a factor of two (range 0.003--12.3); at 0.4~MeV, where the evaluation is Coulomb-like (0.92--0.99 of Rutherford), the parameterization reaches 6.2 times Rutherford. We therefore also compute $F$ with the evaluated cross section, interpolating $\ln(\sigma/\sigma_\mathrm{Rutherford})$ bilinearly in energy and angle and taking $F = 1$ (Rutherford) outside the tabulated range. At $T_p = 180$~keV and proton energies of 0.3, 0.6, 1.0, and 2.0~MeV, $F = 2.78$, 5.37, 13.8, and 41.3 from the parameterization and 1.30, 1.24, 1.51, and 6.75 from the evaluation. The SigmaCalc values used here were read from the published plots; this reading, and the interpolation across the 30$^\circ$--60$^\circ$ gap, are the main uncertainties of the evaluated $F$.
+\begin{thebibliography}{99}
 
-\section{Fokker--Planck operator verification}\label{app:fp}
+\bibitem{riderphd} T.~H. Rider, \textit{Fundamental Limitations on Plasma Fusion Systems Not in Thermodynamic Equilibrium}, Ph.D. thesis (Massachusetts Institute of Technology, 1995).
 
-Table~\ref{tab:fpverify} summarizes the verification of the operator of Sec.~II.E at the operating point of Table~\ref{tab:decomp}.
+\bibitem{rider} T.~H. Rider, Phys. Plasmas \textbf{2}, 1853 (1995); \textbf{4}, 1039 (1997).
 
-\begin{table*}
-\caption{Fokker--Planck operator verification (Wang, $T_i = 180$~keV, $T_e = 111$~keV). Grid and $\ln\Lambda$ rows give the largest relative change of the shape-only; apparent enhancement of Table~\ref{tab:decomp} over all three stages (phase-shift nuclear factor). \texttt{scripts/fp\_convergence.py}, \texttt{figures/fp\_convergence.csv}.}
-\label{tab:fpverify}
-\begin{ruledtabular}
-\begin{tabular}{@{}p{0.46\textwidth}p{0.50\textwidth}@{}}
-Test & Result \\
-\colrule
-Maxwell preservation, $\|Lf_M\|/\|\,|L|f_M\|$, $N = 150$--1200 & $\le 1.1\times10^{-16}$ (half-point); $4\times10^{-10}$--$4\times10^{-6}$ (linear average) \\
-Particle conservation residual (non-Maxwellian test functions) & $\le 2.1\times10^{-12}$ \\
-Relaxation of a non-Maxwellian $f$ (implicit time stepping) & L1 difference $4\times10^{-9}$ after 100 collision times; mean energy within $2\times10^{-8}$ \\
-Proton grid $N = 150$, 600, 1200 (production 300) & $\le 1.3\times10^{-4}$; $\le 2.2\times10^{-3}$ \\
-Lower cutoff $v_\mathrm{min} = 0.02\,v_\mathrm{th}$ (production 0.05) & $\le 4.5\times10^{-4}$; $\le 1.4\times10^{-3}$ \\
-Upper cutoff $v_\mathrm{max} = 6$, $7\,v_\mathrm{th}$ (production 5) & $\le 4.1\times10^{-4}$; $\le 9.2\times10^{-4}$ \\
-Upper cutoff $v_\mathrm{max} = 4\,v_\mathrm{th}$ & $\le 2.8\times10^{-5}$ (stages 1--2), $1.5\times10^{-2}$ (stage 3); $\le 6.3\times10^{-5}$, $3.3\times10^{-2}$ \\
-Alpha grid $\times 0.5$, $\times 2$ & $\le 5.4\times10^{-4}$; $\le 3.1\times10^{-3}$ \\
-Combined finest grid ($N = 1200$, 0.02--7\,$v_\mathrm{th}$, 400 alpha nodes) & $\le 2.5\times10^{-4}$; $\le 3.4\times10^{-4}$ \\
-Fokker--Planck $\ln\Lambda = 15$, 20, and NRL ion--ion 24.1 (production 17) & $\le 2.1\times10^{-4}$; $\le 1.5\times10^{-3}$ \\
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
+\bibitem{put} S.~V. Putvinski, D.~D. Ryutov, and P.~N. Yushmanov, Nucl. Fusion \textbf{59}, 076018 (2019).
 
-\begin{thebibliography}{29}
+\bibitem{moreau} D.~C. Moreau, Nucl. Fusion \textbf{17}, 13 (1977).
 
-\bibitem{put} S.~V. Putvinski, D.~D. Ryutov, and P.~N. Yushmanov, \textit{Nucl. Fusion} \textbf{59}, 076018 (2019).
+\bibitem{nevins98} W.~M. Nevins, J. Fusion Energy \textbf{17}, 25 (1998).
 
-\bibitem{magee} R.~M. Magee, K.~Ogawa, T.~Tajima, I.~Allfrey, H.~Gota, P.~McCarroll, S.~Ohdachi, M.~Isobe, S.~Kamio, V.~Klumper, H.~Nuga, M.~Shoji, S.~Ziaei, M.~W. Binderbauer, and M.~Osakabe, \textit{Nat. Commun.} \textbf{14}, 955 (2023).
+\bibitem{magee} R.~M. Magee, K.~Ogawa, T.~Tajima, I.~Allfrey, H.~Gota, P.~McCarroll, S.~Ohdachi, M.~Isobe, S.~Kamio, V.~Klumper, H.~Nuga, M.~Shoji, S.~Ziaei, M.~W. Binderbauer, and M.~Osakabe, Nat. Commun. \textbf{14}, 955 (2023).
 
-\bibitem{tb} A.~Tentori and F.~Belloni, \textit{Nucl. Fusion} \textbf{63}, 086001 (2023).
+\bibitem{chirkov} A.~Yu. Chirkov and K.~D. Kazakov, Plasma \textbf{6}, 379 (2023).
 
-\bibitem{wang} H.-Y. Wang, Y.-Q. Li, Q.~Wu, and Z.-F. Cui, \textit{Nucl. Fusion} \textbf{67}, 016026 (2027).
+\bibitem{liu25} S.~Liu, D.~Wu, B.~Liu, Y.-K.~M. Peng, J.~Dong, T.~Liang, H.~Huang, and Z.-M. Sheng, Phys. Plasmas \textbf{32}, 012101 (2025).
 
-\bibitem{ns} W.~M. Nevins and R.~Swain, \textit{Nucl. Fusion} \textbf{40}, 865 (2000).
+\bibitem{wang} H.-Y. Wang, Y.-Q. Li, Q.~Wu, and Z.-F. Cui, Nucl. Fusion \textbf{67}, 016026 (2027).
 
-\bibitem{sw} M.~H. Sikora and H.~R. Weller, \textit{J. Fusion Energy} \textbf{35}, 538 (2016).
+\bibitem{ochs22} I.~E. Ochs, E.~J. Kolmes, M.~E. Mlodik, T.~Rubin, and N.~J. Fisch, Phys. Rev. E \textbf{106}, 055215 (2022); \textbf{109}, 049901(E) (2024).
 
-\bibitem{maz} D.~Mazzucconi, E.~S. Bellotti, D.~Vavassori, D.~Dellasega, S.~Agosteo, M.~Passoni, A.~Pola, and D.~Bortot, \textit{Eur. Phys. J. A} \textbf{61}, 114 (2025).
+\bibitem{moust} S.~Moustaizis, C.~Daponta, S.~Eliezer, Z.~Henis, P.~Lalousis, N.~Nissim, and Y.~Schweitzer, J. Instrum. \textbf{19}, C01015 (2024).
 
-\bibitem{bel} F.~Belloni, \textit{Plasma Phys. Control. Fusion} \textbf{63}, 055020 (2021).
+\bibitem{baal} S.~D. Baalrud, Phys. Plasmas \textbf{32}, 102709 (2025).
 
-\bibitem{ochs22} I.~E. Ochs, E.~J. Kolmes, M.~E. Mlodik, T.~Rubin, and N.~J. Fisch, \textit{Phys. Rev. E} \textbf{106}, 055215 (2022).
+\bibitem{ochs26} I.~E. Ochs, E.~J. Kolmes, A.~S. Glasser, and N.~J. Fisch, Phys. Plasmas \textbf{33}, 012703 (2026).
 
-\bibitem{kolmes22} E.~J. Kolmes, I.~E. Ochs, and N.~J. Fisch, \textit{Phys. Plasmas} \textbf{29}, 110701 (2022).
+\bibitem{moro} I.~Morozov, T.~A. Mehlhorn, E.~Ghorbanpour, M.~Borscz, M.~Tabak, A.~Fuerbach, F.~Ladouceur, and S.~Pikuz, Phys. Plasmas \textbf{33}, 042705 (2026).
 
-\bibitem{chirkov} A.~Yu. Chirkov and K.~D. Kazakov, \textit{Plasma} \textbf{6}, 379 (2023).
+\bibitem{weaver} T.~Weaver, G.~Zimmerman, and L.~Wood, \textit{Exotic CTR Fuels: Non-Thermal Effects and Laser Fusion Applications}, Report No.\ UCRL-74938 (Lawrence Livermore Laboratory, Livermore, CA, 1973).
 
-\bibitem{liu25} S.~Liu, D.~Wu, B.~Liu, Y.-K.~M. Peng, J.~Dong, T.~Liang, H.~Huang, and Z.-M. Sheng, \textit{Phys. Plasmas} \textbf{32}, 012101 (2025).
+\bibitem{borscz} M.~Borscz, T.~A. Mehlhorn, P.~A. Burr, I.~Morozov, and S.~Pikuz, arXiv:2604.06769 (2026).
 
-\bibitem{ochs25} I.~E. Ochs, E.~J. Kolmes, and N.~J. Fisch, \textit{Phys. Plasmas} \textbf{32}, 052506 (2025).
+\bibitem{hay} M.~J. Hay and N.~J. Fisch, Phys. Plasmas \textbf{22}, 112116 (2015).
 
-\bibitem{baal} S.~D. Baalrud, \textit{Phys. Plasmas} \textbf{32}, 102709 (2025).
+\bibitem{kong} H.~Kong, H.~Xie, B.~Liu, M.~Tan, D.~Luo, Z.~Li, and J.~Sun, Plasma Phys. Control. Fusion \textbf{66}, 015009 (2024).
 
-\bibitem{ochs26} I.~E. Ochs, E.~J. Kolmes, A.~S. Glasser, and N.~J. Fisch, \textit{Phys. Plasmas} \textbf{33}, 012703 (2026).
+\bibitem{liu26} S.~Liu, D.~Luo, Y.-K.~M. Peng, J.~Dong, H.~Xie, N.-D. Khoo, H.~Huang, Z.~Li, B.~Liu, and Z.-M. Sheng, Plasma Phys. Control. Fusion \textbf{68}, 065045 (2026).
 
-\bibitem{moro} I.~Morozov, T.~A. Mehlhorn, E.~Ghorbanpour, M.~Borscz, M.~Tabak, A.~Fuerbach, F.~Ladouceur, and S.~Pikuz, \textit{Phys. Plasmas} \textbf{33}, 042705 (2026).
+\bibitem{ochs25} I.~E. Ochs, E.~J. Kolmes, and N.~J. Fisch, Phys. Plasmas \textbf{32}, 052506 (2025).
 
-\bibitem{ahmad} I.~M. Ahmad, A.~D. Husin, D.~T. Tai, N.~Tamam, A.~Sulieman, and S.~Yani, \textit{Front. Nucl. Eng.} \textbf{5}, 1714531 (2026).
+\bibitem{ochs24} I.~E. Ochs and N.~J. Fisch, Phys. Plasmas \textbf{31}, 012503 (2024).
 
-\bibitem{rider} T.~H. Rider, \textit{Phys. Plasmas} \textbf{2}, 1853 (1995); \textbf{4}, 1039 (1997).
+\bibitem{vovk} E.~G. Vovkivsky and A.~Yu. Chirkov, Fusion Sci. Technol. \textbf{81}, 848 (2025).
 
-\bibitem{noteNS} Our NS reactivity values are obtained by direct $S$-factor integration through the common integrator. The widely-cited NS-2000 \textit{analytic} reactivity fit (Bosch--Hale/Peres form) is stated valid only to $\sim$500~keV and plateaus beyond; evaluating it gives $\langle\sigma v\rangle = 3.385\times10^{-16}$~cm$^3$/s at 300~keV, so that our NS $S$-factor integral lies $+3.9\%$ (300~keV), $+9.2\%$ (500~keV), and $+11.4\%$ (600~keV) above the analytic fit, the offset growing as the fit reaches its stated validity edge. Computing all three parameterizations through one integrator---rather than mixing an analytic fit with numerical integrals---is a deliberate choice for internal consistency; the cross-section coefficients were verified three independent ways against the published TB Table~1, and the analytic-fit offset is reproduced by the released code.
+\bibitem{kolmes22} E.~J. Kolmes, I.~E. Ochs, and N.~J. Fisch, Phys. Plasmas \textbf{29}, 110701 (2022).
 
-\bibitem{stave} S.~Stave, M.~W. Ahmed, R.~H. France, S.~S. Henshaw, B.~M\"uller, B.~A. Perdue, R.~M. Prior, M.~C. Spraker, and H.~R. Weller, \textit{Phys. Lett. B} \textbf{696}, 26 (2011).
+\bibitem{tb} A.~Tentori and F.~Belloni, Nucl. Fusion \textbf{63}, 086001 (2023).
 
-\bibitem{sven} R.~Svensson, \textit{Astrophys. J.} \textbf{258}, 335 (1982).
+\bibitem{ns} W.~M. Nevins and R.~Swain, Nucl. Fusion \textbf{40}, 865 (2000).
 
-\bibitem{nrl} J.~D. Huba, \textit{NRL Plasma Formulary} (Naval Research Laboratory, Washington, DC).
+\bibitem{sw} M.~H. Sikora and H.~R. Weller, J. Fusion Energy \textbf{35}, 538 (2016).
 
-\bibitem{xie} H.~Xie, \textit{Plasma Phys. Control. Fusion} \textbf{66}, 125005 (2024).
+\bibitem{maz} D.~Mazzucconi, E.~S. Bellotti, D.~Vavassori, D.~Dellasega, S.~Agosteo, M.~Passoni, A.~Pola, and D.~Bortot, Eur. Phys. J. A \textbf{61}, 114 (2025).
+
+\bibitem{taskaev} S.~Taskaev, V.~Bessmeltsev, M.~Bikchurina, T.~Bykov, D.~Kasatov, I.~Kolesnikov, A.~Nikolaev, E.~Oks, G.~Ostreinov, S.~Savinov, A.~Shuklina, E.~Sokolova, and G.~Yushkov, Nucl. Instrum. Methods Phys. Res., Sect. B \textbf{555}, 165490 (2024).
+
+\bibitem{bikchurina} M.~I. Bikchurina, T.~A. Bykov, G.~D. Verkhovod, D.~A. Kasatov, Ya.~A. Kolesnikov, G.~M. Ostreinov, E.~O. Sokolova, A.~A. Shuklina, A.~V. Krasilnikov, S.~A. Meshchaninov, G.~E. Nemtsev, and S.~Yu. Taskaev, Plasma Phys. Rep. \textbf{52}, 273 (2026).
+
+\bibitem{nrl} A.~S. Richardson, \textit{2019 NRL Plasma Formulary}, Report No.\ NRL/PU/6770-{}-19-652 (Naval Research Laboratory, Washington, DC, 2019).
+
+\bibitem{sven} R.~Svensson, Astrophys. J. \textbf{258}, 335 (1982).
 
 \bibitem{brag} S.~I. Braginskii, in \textit{Reviews of Plasma Physics}, edited by M.~A. Leontovich (Consultants Bureau, New York, 1965), Vol.~1, p.~205.
 
-\bibitem{stix} T.~H. Stix, \textit{Plasma Phys.} \textbf{14}, 367 (1972).
+\bibitem{stix} T.~H. Stix, Plasma Phys. \textbf{14}, 367 (1972).
+
+\bibitem{stave} S.~Stave, M.~W. Ahmed, R.~H. France~III, S.~S. Henshaw, B.~M\"uller, B.~A. Perdue, R.~M. Prior, M.~C. Spraker, and H.~R. Weller, Phys. Lett. B \textbf{696}, 26 (2011).
+
+\bibitem{bel} F.~Belloni, Plasma Phys. Control. Fusion \textbf{63}, 055020 (2021).
 
 \bibitem{shap} L.~S. Shapley, in \textit{Contributions to the Theory of Games II}, edited by H.~W. Kuhn and A.~W. Tucker, Annals of Mathematics Studies Vol.~28 (Princeton University Press, Princeton, NJ, 1953), pp.~307--317.
 
-\bibitem{sigmacalc} A.~F. Gurbich, \textit{Nucl. Instrum. Methods Phys. Res. B} \textbf{371}, 27 (2016).
+\bibitem{chang} J.~S. Chang and G.~Cooper, J. Comput. Phys. \textbf{6}, 1 (1970).
 
-\bibitem{sobol} I.~M. Sobol$'$, \textit{Math. Comput. Simul.} \textbf{55}, 271 (2001).
+\bibitem{code} M.~E. S\"uzek, \textit{pB11-kinetic-ignition}, version~3.0 (Zenodo, 2026), \url{https://doi.org/10.5281/zenodo.20080162}.
 
-\bibitem{salt} A.~Saltelli, P.~Annoni, I.~Azzini, F.~Campolongo, M.~Ratto, and S.~Tarantola, \textit{Comput. Phys. Commun.} \textbf{181}, 259 (2010).
+\bibitem{bps} L.~S. Brown, D.~L. Preston, and R.~L. Singleton, Jr., Phys. Rep. \textbf{410}, 237 (2005).
+
+\bibitem{xie} H.~Xie, Plasma Phys. Control. Fusion \textbf{66}, 125005 (2024).
+
+\bibitem{ghorb} E.~Ghorbanpour and F.~Belloni, Front. Phys. \textbf{12}, 1405435 (2024).
+
+\bibitem{onofrio} R.~Onofrio, K.~Ourabah, and C.~Presilla, Phys. Rev. E \textbf{114}, 044136 (2026).
+
+\bibitem{xiewang} H.~Xie and X.~Wang, Plasma Phys. Control. Fusion \textbf{66}, 065009 (2024).
+
+\bibitem{hirose} S.~Hirose, T.~Johzaki, W.~Kim, and T.~Endo, Plasma Phys. Control. Fusion \textbf{67}, 105022 (2025).
+
+\bibitem{levush} B.~Levush and S.~Cuperman, Nucl. Fusion \textbf{22}, 1519 (1982).
+
+\bibitem{dmitriev} V.~F. Dmitriev, Phys. At. Nucl. \textbf{69}, 1461 (2006).
+
+\bibitem{ahmed} M.~W. Ahmed and H.~R. Weller, J. Fusion Energy \textbf{33}, 103 (2014).
+
+\bibitem{ahmad} I.~M. Ahmad, A.~D. Husin, D.~T. Tai, N.~Tamam, A.~Sulieman, and S.~Yani, Front. Nucl. Eng. \textbf{5}, 1714531 (2026).
+
+\bibitem{enn} M.-S. Liu, H.-S. Xie, Y.-M. Wang, J.-Q. Dong, K.-M. Feng, X.~Gu, X.-L. Huang, X.-C. Jiang, Y.-Y. Li, Z.~Li, B.~Liu, W.-J. Liu, D.~Luo, Y.-K.~M. Peng, Y.-J. Shi, S.-D. Song, X.-M. Song, T.-T. Sun, M.-Z. Tan, X.-Y. Wang, Y.-M. Yang, G.~Yin, and H.-Y. Zhao, Phys. Plasmas \textbf{31}, 062507 (2024).
+
+\bibitem{zli} Z.~Li, Phys. Plasmas \textbf{31}, 084701 (2024).
+
+\bibitem{ridercatto} T.~H. Rider and P.~J. Catto, Phys. Plasmas \textbf{2}, 1873 (1995).
+
+\bibitem{arndt} R.~A. Arndt, D.~D. Long, and L.~D. Roper, Nucl. Phys. A \textbf{209}, 429 (1973).
+
+\bibitem{higa} R.~Higa, EPJ Web Conf. \textbf{3}, 06001 (2010).
+
+\bibitem{koenig} S.~K\"onig, D.~Lee, and H.-W. Hammer, J. Phys. G: Nucl. Part. Phys. \textbf{40}, 045106 (2013).
 
 \end{thebibliography}
 
