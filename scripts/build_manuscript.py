@@ -7,7 +7,8 @@ same source with pandoc.
 manuscript.tex is the only source. For the copies, citations, cross references, section,
 table, and figure numbers are written out as in the PDF, and the PNG figures are used.
 
-Needs a LaTeX installation with REVTeX 4.2 and pandoc. Usage: python build_manuscript.py
+Needs a LaTeX installation with REVTeX 4.2, latexmk with Perl, and pandoc.
+Usage: python build_manuscript.py
 """
 import argparse
 import os
@@ -187,18 +188,24 @@ def format_word(path, width=9360):
             z.writestr(info, data)
 
 
+def run(*command, **options):
+    """Runs a program in docs/; its output is shown if it fails."""
+    r = subprocess.run(command, cwd=DOCS, encoding='utf-8', errors='replace', capture_output=True, **options)
+    if r.returncode:
+        raise SystemExit(f'{command[0]}: exit code {r.returncode}\n{r.stdout}{r.stderr}')
+    return r
+
+
 def main():
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    subprocess.run(['latexmk', '-pdf', '-interaction=nonstopmode', '-halt-on-error', '-quiet', 'manuscript.tex'],
-                   cwd=DOCS, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run('latexmk', '-pdf', '-interaction=nonstopmode', '-halt-on-error', '-quiet', 'manuscript.tex')
     with open(os.path.join(DOCS, 'manuscript.aux'), encoding='utf-8') as fh:
         labels = dict(re.findall(r'\\newlabel\{([^}]*)\}\{\{([^}]*)\}', fh.read()))
     with open(os.path.join(DOCS, 'manuscript.tex'), encoding='utf-8') as fh:
         text = plain_latex(fh.read(), labels)
     for out, options in (('manuscript.docx', []), ('manuscript.md', ['-t', 'gfm+tex_math_dollars', '--wrap=none'])):
         copy = for_word(text) if out.endswith('.docx') else for_markdown(text)
-        r = subprocess.run(['pandoc', '-f', 'latex', '-s', '--resource-path=.', *options, '-o', out],
-                           cwd=DOCS, input=copy, encoding='utf-8', capture_output=True, check=True)
+        r = run('pandoc', '-f', 'latex', '-s', '--resource-path=.', *options, '-o', out, input=copy)
         if out.endswith('.docx'):
             format_word(os.path.join(DOCS, out))
         print(f'  -> {out}' + (f'\n{r.stderr.strip()}' if r.stderr.strip() else ''))

@@ -17,7 +17,9 @@ Heat diffusivity, the same for ions and electrons, T = (T_i + T_e)/2:
   P_cross(r) = -2 pi r chi [(n_p + n_B + n_alpha) dT_i/dr + n_e dT_e/dr]
   P_cond     = max_r P_cross(r), at r = r_m
   P_LB       = P_cond - Int_(r_m)^a (P_B - P_F) dA : least power that must leave through
-               the surface (or be supplied as heating between r_m and a) in steady state
+               the surface in steady state. Heating between r_m and a adds to it; if P_LB < 0,
+               at least -P_LB must be supplied there. The prescribed profile conducts less than
+               P_LB to the surface: it is not a steady solution outside r_m
 
 Outputs (figures/): radial_grid.csv, radial_summary.csv (with the radius at which the smallest
 P_LB/P_F falls to 1).
@@ -111,8 +113,8 @@ def main():
             print(f'  {xs:<5} {model:<10} lower bound = 1 at a = {radius:.4g} cm')
     with open(os.path.join(a.out, 'radial_summary.csv'), 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
-        w.writerow(['cross_section', 'diffusivity', 'nu', 'quantity', 'min', 'Ti_core_keV', 'B_T', 'max',
-                    'Ti_core_keV', 'B_T'])
+        w.writerow(['cross_section', 'diffusivity', 'nu', 'quantity', 'min', 'Ti_core_keV_at_min', 'B_T_at_min',
+                    'max', 'Ti_core_keV_at_max', 'B_T_at_max'])
         w.writerows(rows)
 
 

@@ -3,6 +3,8 @@
 reproduce_all.py — runs the tests and every calculation of the paper and draws the figures.
 The last step compares the numbers in docs/manuscript.tex with the new results. It is
 left out with --skip-tests and if --out names another directory than figures/.
+The three programs in validation/ are not run again; validation_agreement.py and
+test_model.py read their stored results.
 
 Each script writes its results to figures/*.csv; figures.py draws from these files. The
 output of the scripts is kept in figures/logs/. The run stops at the first error.

@@ -30,8 +30,9 @@ Maxima at an ion density of 10¹⁴ cm⁻³:
 | Limit of the gain P_F/P_ext, cold neutral fuel | 2.6 | 1.7 | 1.6 |
 | Limit of the gain P_F/P_ext, no electrons replaced | 4.1 | 2.2 | 2.1 |
 
-The limits hold for perfect energy confinement, immediate removal of the ash, no recovery of heat from the electrons or
-the exhaust, and no synchrotron losses.
+The limits hold for perfect energy confinement, immediate removal of the ash with the mean thermal energy of the ions, no
+recovery of heat from the electrons or the exhaust, and no synchrotron losses. Favorable input data raise them to 3.4,
+2.0, and 2.0 and to 6.2, 2.8, and 2.7 (Sec. IV of the manuscript).
 
 At fixed mean proton energy, the fusion alphas change the fusion power by less than 1 %.
 
@@ -78,7 +79,7 @@ the two scripts. `tests/test_manuscript.py` compares the tables and the calculat
 
 `scripts/wang_digitize.py` reads the published curves of Wang et al. from the figure images, which are not included.
 `scripts/build_manuscript.py` builds the PDF and the Word and Markdown copies of the manuscript; it needs LaTeX with
-REVTeX 4.2, latexmk, and pandoc.
+REVTeX 4.2, latexmk with Perl (which MiKTeX does not include), and pandoc.
 
 ## Layout
 
@@ -96,8 +97,8 @@ Units are keV, cm, g, s, and Gaussian electric units; power densities are in W c
 ## Use of AI tools
 
 Code, analysis, figures, and text were produced with substantial help from AI tools, mainly Claude Code (Anthropic);
-`validation/second_implementation.py` was written with Codex (OpenAI). The Acknowledgments of the manuscript list the
-tools, versions, and tasks. The author directed the work and takes full responsibility for it.
+`validation/second_implementation.py` was written with Codex (OpenAI). Section II H and the Acknowledgments of the
+manuscript list the tools, versions, and tasks. The author directed the work and takes full responsibility for it.
 
 ## Citation
 

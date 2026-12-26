@@ -284,8 +284,9 @@ def alpha_population(n_p, n_B, T_i, T_e, E_cm_mean, logs, R_e, nuclear=True, sha
     per alpha (keV) at birth and given to electrons, protons and boron. E_below is the
     energy per alpha that lifts the alphas born below E_cut to E_cut. n_e defaults to the
     electrons of the fuel, and the temperature T_pair of the motion of the reacting pairs to T_i.
-    nuclear: True (nuclear scattering on protons by its first two velocity moments), 'boltzmann'
-    (linear Boltzmann operator for sin(theta/2) > T_SPLIT, moments below) or False."""
+    nuclear: True (nuclear scattering on protons by its first two velocity moments), a number
+    (the same, with the nuclear part of the cross section multiplied by it), 'boltzmann' (linear
+    Boltzmann operator for sin(theta/2) > T_SPLIT, moments below) or False."""
     E_cut = E_CUT_OVER_TI * T_i if E_cut is None else E_cut
     v_max, v_cut = (np.sqrt(2.0 * E * keV_to_erg / m_alpha_g) for E in (E_A_MAX_KEV, E_cut))
     k_cut = round(n * v_cut / v_max - 0.5)
@@ -296,7 +297,8 @@ def alpha_population(n_p, n_B, T_i, T_e, E_cm_mean, logs, R_e, nuclear=True, sha
           'p': maxwellian_field(g.face, m_alpha_g, Z_alpha, n_p, m_p_g, Z_p, T_i, logs['ap']),
           'B': maxwellian_field(g.face, m_alpha_g, Z_alpha, n_B, m_B_g, Z_B, T_i, logs['aB'])}
     if nuclear:
-        ch['pN'] = tuple(n_p * c for c in _alpha_proton_moments(g, T_i, T_SPLIT if nuclear == 'boltzmann' else 1.0))
+        scale, t_max = (1.0, T_SPLIT) if nuclear == 'boltzmann' else (float(nuclear), 1.0)
+        ch['pN'] = tuple(scale * n_p * c for c in _alpha_proton_moments(g, T_i, t_max))
     ab = flux_matrix(sum(c[0] for c in ch.values()), sum(c[1] for c in ch.values()), g)
     E = 0.5 * m_alpha_g * g.v**2 / keV_to_erg
     src = birth_spectrum(E, T_i if T_pair is None else T_pair, E_cm_mean, shape) * g.v
@@ -327,7 +329,7 @@ def alpha_population(n_p, n_B, T_i, T_e, E_cm_mean, logs, R_e, nuclear=True, sha
 # ---------------------------------------------------------------- proton distribution
 def solve(T_i, f_B, n_i, xs, alphas=None, nuclear='boltzmann', T_e=None, logs=None, R_e=None,
           field='self', heating='rescaling', burnout=True, shape='two', E_cut=None, alpha_nuclear=True,
-          n=N_V, v_max=V_MAX_VTH, t_split=T_SPLIT, quad=None, tol=1e-9, max_iter=400):
+          scale=1.0, n=N_V, v_max=V_MAX_VTH, t_split=T_SPLIT, quad=None, tol=1e-9, max_iter=400):
     """Steady proton distribution and kinetic factor.
 
     alphas   None, 'fusion' (density sustained by the Maxwellian fusion rate) or
@@ -336,6 +338,8 @@ def solve(T_i, f_B, n_i, xs, alphas=None, nuclear='boltzmann', T_e=None, logs=No
              (two moments at all angles) or None (Coulomb only, also for the alphas)
     alpha_nuclear  nuclear scattering in the equation of the alphas, option nuclear of
              alpha_population
+    scale    factor on the nuclear part of the p-alpha cross section, for the protons and, unless
+             alpha_nuclear is given, for the alphas
     field    'self': p-p terms from f, mean energy held at (3/2) T_i;
              'pinned': field protons Maxwellian at T_i and no heating, i.e. the
              linearized test-particle operator (mean energy not controlled)
@@ -369,16 +373,17 @@ def solve(T_i, f_B, n_i, xs, alphas=None, nuclear='boltzmann', T_e=None, logs=No
     out = {'T_e': T_e, 'logs': logs, 'grid': g, 'f_M': f_M, 'kernel': Kfus}
     R = None
     if alphas is not None:
-        pop = alpha_population(n_p, n_B, T_i, T_e, E_cm, logs, R_e, alpha_nuclear if nuclear else False, shape, E_cut)
+        on_alphas = scale if alpha_nuclear is True else alpha_nuclear
+        pop = alpha_population(n_p, n_B, T_i, T_e, E_cm, logs, R_e, on_alphas if nuclear else False, shape, E_cut)
         n_fus = 3.0 * rate_M * pop['density']
         n_a = n_fus if alphas == 'fusion' else float(alphas) * n_e
         N_a = pop['N'] * n_a / pop['density']
         ch['a'] = isotropic_field(g.face, m_p_g, Z_p, pop['grid'], N_a, m_alpha_g, Z_alpha, logs['ap'])
         if nuclear == 'moments':
-            ch['aN'] = nuclear_moments(g.face, m_p_g, pop['grid'], N_a)
+            ch['aN'] = nuclear_moments(g.face, m_p_g, pop['grid'], scale * N_a)
         elif nuclear == 'boltzmann':
-            ch['aN'] = nuclear_moments(g.face, m_p_g, pop['grid'], N_a, t_split)
-            R = nuclear_boltzmann(g, pop['grid'], N_a, t_min=t_split, **(quad or {}))
+            ch['aN'] = nuclear_moments(g.face, m_p_g, pop['grid'], scale * N_a, t_split)
+            R = nuclear_boltzmann(g, pop['grid'], scale * N_a, t_min=t_split, **(quad or {}))
         out.update(population=pop, n_alpha_over_ne=n_a / n_e, n_alpha_fusion_over_ne=n_fus / n_e)
     D0, W0 = sum(c[0] for c in ch.values()), sum(c[1] for c in ch.values())
 

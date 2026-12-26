@@ -1,4 +1,4 @@
-cross_section,diffusivity,nu,quantity,min,Ti_core_keV,B_T,max,Ti_core_keV,B_T
+cross_section,diffusivity,nu,quantity,min,Ti_core_keV_at_min,B_T_at_min,max,Ti_core_keV_at_max,B_T_at_max
 TB,Bohm,1.5,cond,8380.27,200,20.00,77208.9,600,5.00
 TB,Bohm,1.5,bound,8379.52,200,20.00,77208.7,600,5.00
 TB,Bohm,1.5,surface,0,200,5.00,0,200,5.00

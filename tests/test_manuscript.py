@@ -129,7 +129,7 @@ def test_table_fuel():
                        (r'Radiation formula of Ref.~\onlinecite{rider} (1997)', 'Rider bremsstrahlung'),
                        (r'Main resonance $-10\%$', '0.6 MeV resonance -10%'),
                        (r'Main resonance $+10\%$', '0.6 MeV resonance +10%'),
-                       (r'Main resonance, 0.7~b at 0.6~MeV', '0.6 MeV resonance scaled to 0.7 b'),
+                       (r'Main resonance, 0.7~b at 0.6~MeV', '0.6 MeV resonance scaled to 0.7 b at 0.6 MeV'),
                        (r'Cross section below 0.4~MeV $+10\%$', 'cross section below 0.4 MeV +10%'),
                        (r'$n_i=10^{16}$~cm$^{-3}$', 'n_i = 1e16'), (r'$n_i=10^{18}$~cm$^{-3}$', 'n_i = 1e18'),
                        (r'$n_i=10^{20}$~cm$^{-3}$', 'n_i = 1e20'), (r'$n_i=10^{24}$~cm$^{-3}$', 'n_i = 1e24')):
@@ -149,12 +149,12 @@ def test_table_published():
     within('published',
            rf"TB; $f_B=0.15$; $P_F\times1.106$ for nonthermal protons & 300 & {M[0]} & 1.030\footnotemark[1] \\",
            rf"TB; $f_B=0.15$; $P_F\times1.102$ for nonthermal protons & 300 & {M[1]} & 1.028 \\",
-           rf"TB; $n_p=5n_B$; $\ln\Lambda=15$; $f_{{\alpha e}}=0$; {rider} & 300 & {M[2]} & 1.091 \\",
-           rf"TB; $f_B=0.15$; $\ln\Lambda=18$; $f_{{\alpha e}}=0$; {rider} & 300 & {M[3]} & 1.021\footnotemark[2] \\",
+           rf"TB; $n_p=5n_B$; $\ln\Lambda=15$; $f_{{\alpha e}}=0$; {rider} & 300 & {M[2]} & 1.091\footnotemark[2] \\",
+           rf"TB; $f_B=0.15$; $\ln\Lambda=18$; $f_{{\alpha e}}=0$; {rider} & 300 & {M[3]} & 1.021\footnotemark[3] \\",
            rf"& {WANG.split()[0]}; $n_p=5n_B$; $f_{{\alpha e}}=0.05$ & 344 & "
-           rf"{float(w['Eqs. 8-13, NRL Coulomb logarithm: peak P_fus/P_brem']):.3f} & 1.095\footnotemark[3] \\")
+           rf"{float(w['Eqs. 8-13, NRL Coulomb logarithm: peak P_fus/P_brem']):.3f} & 1.095\footnotemark[4] \\")
     within('published', f"with 15, our ratio would be {m('Liu 2026', 'the same with lnL = 15'):.3f}.")
-    assert '1.021' in next(r['published'] for r in p if r['choices'] == 'as stated, lnL = 18')
+    assert '1.021' in next(r['published'] for r in p if r['choices'] == 'as stated, lnL = 18') and round(1 / (1 - 0.0831), 3) == 1.091
     dev, dev18 = [m(*k[:2]) / k[2] for k in four], []
     for r in c:
         if not r['read_from_figure']:
@@ -228,11 +228,11 @@ def test_abstract_and_conclusions():
     G, G_a, M_w = three([gain(x) for x in m], 1), three([gain(x) for x in m_a], 1), v['Eqs. 8-13, NRL Coulomb logarithm: peak P_fus/P_brem']
     assert all(f'{x:.1f}' == '1.4' for x in M_r)
     for where in ('abstract', 'conclusions'):
-        within(where, f'factors of {span(r, 1)}', f'cannot exceed about {G}', f'{G_a} if ' + ('the fuel enters ionized' if where == 'abstract' else 'no electrons have to be replaced because'), r'by less than 1\%',
+        within(where, f'factors of {span(r, 1)}', f'is at most about {G}', f'{G_a} if ' + ('the fuel enters ionized' if where == 'abstract' else 'no electrons have to be replaced because'), r'by less than 1\%',
                f'{float(M_w):.3f}', '1.095')
     within('abstract', rf'is {fuel[0]:.3f} (Tentori--Belloni), {fuel[1]:.3f} ({WANG}), and {fuel[2]:.3f} (Nevins--Swain)',
            f'lower these values to {three(charge)}', r'requires $P_F/P_B\approx1.4$ with cold neutral fuel',
-           'corresponds to a constant electron-to-ion temperature ratio.')
+           'is consistent with a constant electron-to-ion temperature ratio.')
     within('conclusions', f'is {three(fuel)} for pure fuel and {three(charge)} with the alphas', 'would require a ratio of about 1.4',
            rf'at least ${min(n) // 1e15:.0f}\times10^{{15}}$ to ${math.ceil(max(n) / 1e15)}\times10^{{15}}$~cm$^{{-3}}$~s',
            r'if at least 95\% of the power withdrawn', 'Up to $10^{16}$~cm$^{-3}$, its gain stays below 3 with cold neutral '
@@ -362,7 +362,7 @@ def test_fuel_text():
            rf"by ${sum(fuel_change('Xie bremsstrahlung')) / 3:.0f}\%$ and $+{fuel_change('Rider bremsstrahlung')[0]:.1f}\%$",
            rf"lowers $M$ by {-sum(fuel_change('lnL of Brown, Preston, and Singleton')) / 3:.1f}\%",
            rf"changes the maximum by {span(fuel_change('0.6 MeV resonance +10%'))}\%",
-           rf"to 0.7~b at 0.6~MeV lowers it by {span([-c for c in fuel_change('0.6 MeV resonance scaled to 0.7 b')])}\%",
+           rf"to 0.7~b at 0.6~MeV lowers it by {span([-c for c in fuel_change('0.6 MeV resonance scaled to 0.7 b at 0.6 MeV')])}\%",
            rf"(that of NS is {100 * (1 - fuel[2] / fuel[0]):.0f}\% below that of TB)")
     slope = [math.log(1 + c / 100) / math.log(0.8) for c in fuel_change('exchange x 0.8')]
     within('fuel', rf'of about $1/\ln\Lambda\approx{100 / L[0]:.0f}\%$, which corresponds to {-5 * sum(slope) / 3:.1f}\% in $M$')
@@ -462,6 +462,8 @@ def test_burn_text():
            f'between {min(T):.0f} and {max(T):.0f}~keV', f'by factors of {three(r, 2)}, more than $1/M_x$',
            f'would then be {span(M, 2)}', f'the gain limits are {three([gain(v) for v in m], 1)}.',
            f'The gain limits are then {three([gain(v) for v in m_a], 1)}.',
+           f"the gain limits are {three([gain(v) for v in check('steady burn, lower edge 1.0 T_i', 'M_x')], 1)} for removal at $T_i$",
+           f"and {three([gain(v) for v in check('steady burn, lower edge 3.0 T_i', 'M_x')], 1)} for removal at $3T_i$",
            '$P_F/P_B=' + span(M_a, 2).replace('--', '$--') + f', and the fusion power is too small for this by factors of {three(r_a, 1)}.',
            f'$M/(1-M)={none[0]:.1f}$, {none[1]:.1f}, and {none[2]:.1f}')
     g = [(float(x['n_tau_cm3_s']) * (1 - float(x['f_B'])), float(x['G'])) for x in rows('alpha_margin_gain')
@@ -553,7 +555,7 @@ def test_pulsed_radial():
         return [f'{scale * g(case, tau, q, x):.{digits}f}' for x in ('TB', 'wang')]
     a, b, m, c = (two('f_ch = 0', *k) for k in (('1', 'G_p', 3), ('100', 'G_p', 2), ('100', 'M_p', 0, 100.0), ('100', 'G_p', 2)))
     h, d20, d24, m24 = two('f_ch = 1', '100', 'G_p', 2), two('f_B = 0.2', '100', 'G_p', 2), \
-        two('f_B = 0.2, n_i = 1e+24', '100', 'G_p', 2), two('f_B = 0.2, n_i = 1e+24', '100', 'M_p', 0, 100.0)
+        two('f_B = 0.2, n_i = 1e+24', '1e-08', 'G_p', 2), two('f_B = 0.2, n_i = 1e+24', '1e-08', 'M_p', 0, 100.0)
     within('pulsed', rf'reaches only {a[0]} (TB) and {a[1]} ({WANG})', f'it reaches {b[0]} and {b[1]}',
            rf'up to {m[0]}\% and {m[1]}\% of the radiated', f'would reach {h[0]} and {h[1]}',
            rf'rises from {d20[0]} and {d20[1]} at $10^{{14}}$~cm$^{{-3}}$ to {d24[0]} and {d24[1]} at $10^{{24}}$',
@@ -562,10 +564,10 @@ def test_pulsed_radial():
          for k in ('te_ratio = 0.05', 'te_ratio = 0.2', 'te_ratio = 0.4', 'T_stop = 40') for x in ('TB', 'wang')]
     within('pulsed', rf'by ${min(d):.0f}\%$ to $+{max(d):.0f}\%$')
     burnup = []
-    for f_B, n_i in (('0.15', '1e+14'), ('0.2', '1e+14'), ('0.2', '1e+24')):
+    for f_B, n_i, tau in (('0.15', '1e+14', '100'), ('0.2', '1e+14', '100'), ('0.2', '1e+24', '1e-08')):
         for x in ('TB', 'wang'):
             p = [r for r in rows('pulsed_grid') if (r['xs'], r['f_ch'], r['te_ratio'], r['T_stop'], r['f_B'], r['n_i'], r['tau_E'])
-                 == (x, '0', '0.1', '80', f_B, n_i, '100')]
+                 == (x, '0', '0.1', '80', f_B, n_i, tau)]
             burnup.append(100 * float(max(p, key=lambda r: float(r['G_p']))['burnup']))
     within('pulsed', rf'At the maxima of $G_p$ for $n_i\tauE=10^{{16}}$~cm$^{{-3}}$~s, {span(burnup)}\% of the boron has reacted')
     v = rows('pulsed_dense')
@@ -573,7 +575,7 @@ def test_pulsed_radial():
                                              == (r['choices'], r['Te0_over_Ti0'], r['cross_section'])] for r in v if r['cross_section'] != 'wang'}
     own, theirs = ([span(G[c, te], 1) for te in ('1.0', '0.2')] for c in ('this work', 'phi_k, E_e = 3/2 T_e'))
     within('pulsed', f'over $T_i(0)$ and $f_B$ are {own[0]} and {own[1]} with TB. They rise to {theirs[0]} and {theirs[1]} if',
-           rf"covers at most {100 * max(float(r['M_p']) for r in v):.0f}\% of the radiated energy")
+           rf"covers at most {100 * max(float(r['max_M_p']) for r in v):.0f}\% of the radiated energy")
     T0, f = ([float(r[k]) for r in v if r['cross_section'] != 'wang'] for k in ('Ti0_keV', 'f_B'))
     within('pulsed', f'These maxima lie at $T_i(0)={min(T0):.0f}$--{max(T0):.0f}~keV and $f_B={min(f):.2f}$--{max(f):.2f}')
 
@@ -582,6 +584,7 @@ def test_pulsed_radial():
     within('pulsed', rf"smallest ratios are ${bound('TB', 'Bohm') / 1000:.1f}\times10^3$ with Bohm diffusivity and "
            rf"{bound('TB', 'gyro-Bohm'):.0f} with gyro-Bohm diffusivity for TB, and ${bound('wang', 'Bohm') / 1000:.1f}\times10^3$ and "
            rf"{bound('wang', 'gyro-Bohm'):.0f} for {WANG}")
+    assert {(x['Ti_core_keV_at_min'], x['B_T_at_min']) for x in r if x['quantity'] == 'bound'} == {('200', '20.00')}
     radius = {chi: [pick(r, 'min', cross_section=x, diffusivity=chi, quantity='radius (cm) for bound = 1') for x in ('TB', 'wang')]
               for chi in ('Bohm', 'gyro-Bohm')}
     assert all(6500 < v < 7500 for v in radius['Bohm']) and all(214 < v < 225 for v in radius['gyro-Bohm']), radius
@@ -593,6 +596,9 @@ def test_pulsed_radial():
 # ---------------------------------------------------------------- discussion and appendices
 def test_discussion():
     m, m_a = alpha('exhaust', 'M_x'), alpha('exhaust_alphas', 'M_x')
+    g, g_a = (three([gain(v) for v in check(f'steady burn, {k}combined favorable changes', 'M_x')], 1) for k in ('', 'no electrons replaced, '))
+    within('discussion', f'The gain limits rise to {g}, or to {g_a} if no electrons have to be replaced.')
+    within('conclusions', f'raise these limits to {g} and to {g_a}.')
     within('discussion', f"deficit in fusion power is a factor of {span(required('fusion power'), 1)}.",
            f"only to {named(check('combined favorable changes', 'M'), 2)} and $M_x$ only to "
            f"{three(check('steady burn, combined favorable changes', 'M_x'), 2)}.",
@@ -665,6 +671,31 @@ def test_citations():
         assert first == re.findall(rf'\\label\{{({kind}:\w+)\}}', TEX), f'{kind}: not cited in order: {first}'
     abstract = re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', TEX).group(1)
     assert len(re.sub(r'\$[^$]*\$', 'X', abstract).replace('~', ' ').replace('\\ ', ' ').split()) <= 250
+
+
+def test_estimates():
+    """Numbers in the text that no result file contains."""
+    sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'scripts')]
+    import numpy as np
+    import alpha_balance as ab
+    import cross_sections as cs
+    import putvinski_factor as pf
+    from constants import Q_pB11_keV, m_alpha_g, m_p_g, sigma_T_cm2
+    E = np.arange(250.0, 371.0)
+    within('kinetic', rf'lies about {100 * (np.mean(pf.sigma_fig2(E) / cs.sigma_TB(E)) - 1):.0f}\% above TB between 0.25 and 0.37~MeV',
+           f"carry only {1 + (ab.reaction_energy(300.0, 'TB') + 1.5 * 300.0) / Q_pB11_keV:.2f} times the fusion power",
+           f'for 4-MeV alphas corresponds to a proton energy of {4 * m_p_g / m_alpha_g:.0f}~MeV')
+    within('discussion', f'mean free path for Thomson scattering is about {1 / (1.5e24 * sigma_T_cm2):.0f}~cm')
+    rate = [3 * pick(ALPHA, 'P_F', cross_section=x, level='exhaust', n_i_cm3='1e+14') / (Q_pB11_keV * 1.602177e-16) for x in XS]
+    within('burn', rf'about {100 * sum(rate) / 3e14:.0f}\% of $n_i$ in alphas per second')
+
+
+def test_csv_headers():
+    for name in os.listdir(os.path.join(ROOT, 'figures')):
+        if name.endswith('.csv'):
+            with open(os.path.join(ROOT, 'figures', name), encoding='utf-8') as fh:
+                header = next(csv.reader(fh))
+            assert len(header) == len(set(header)), f'{name}: repeated column name'
 
 
 if __name__ == '__main__':

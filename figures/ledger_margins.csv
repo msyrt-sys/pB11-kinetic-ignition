@@ -44,9 +44,9 @@ Rider bremsstrahlung,NS,0.790180,290.7,0.1224,156.47,0.5383
 0.6 MeV resonance +10%,TB,1.007948,319.5,0.1279,164.26,0.5142
 0.6 MeV resonance +10%,wang,0.837814,319.8,0.1283,163.64,0.5118
 0.6 MeV resonance +10%,NS,0.813556,288.3,0.1261,154.26,0.5351
-0.6 MeV resonance scaled to 0.7 b,TB,0.761490,361.3,0.1311,174.67,0.4835
-0.6 MeV resonance scaled to 0.7 b,wang,0.686890,352.4,0.1307,172.01,0.4881
-0.6 MeV resonance scaled to 0.7 b,NS,0.636737,293.5,0.1268,155.11,0.5285
+0.6 MeV resonance scaled to 0.7 b at 0.6 MeV,TB,0.761490,361.3,0.1311,174.67,0.4835
+0.6 MeV resonance scaled to 0.7 b at 0.6 MeV,wang,0.686890,352.4,0.1307,172.01,0.4881
+0.6 MeV resonance scaled to 0.7 b at 0.6 MeV,NS,0.636737,293.5,0.1268,155.11,0.5285
 cross section below 0.4 MeV +10%,TB,0.975714,319.7,0.1280,164.21,0.5136
 cross section below 0.4 MeV +10%,wang,0.813629,319.5,0.1283,163.47,0.5116
 cross section below 0.4 MeV +10%,NS,0.788943,286.4,0.1260,153.59,0.5362

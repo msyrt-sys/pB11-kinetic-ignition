@@ -17,6 +17,8 @@ Cases
   pinned      as 'nuclear', but field protons Maxwellian at T_i and no condition on the
               mean energy (linearized operator)
   one energy  as 'nuclear', all alphas born with (Q + E_cm)/3
+  half, double   as 'nuclear', nuclear part of the p-alpha cross section times 0.5 or 2 (also in the
+              equation of the alphas)
 
 Outputs (figures/)
   kinetic_factor.csv         K, mean energy, power flows to the protons in units of P_F
@@ -50,6 +52,8 @@ CASES = {
     'bath': dict(alphas=0.05),
     'pinned': dict(alphas='fusion', field='pinned'),
     'one energy': dict(alphas='fusion', shape='mono'),
+    'half': dict(alphas='fusion', scale=0.5),
+    'double': dict(alphas='fusion', scale=2.0),
 }
 POWERS = ('power_e', 'power_B', 'power_a', 'power_aN')
 CHECKS = (
@@ -96,7 +100,8 @@ def main():
     a = ap.parse_args()
     jobs = [(xs, T, 'nuclear', {}) for xs in ('wang', 'TB', 'NS') for T in T_LIST]
     jobs += [('wang', T, c, {}) for c in CASES if c != 'nuclear' for T in T_LIST]
-    jobs += [(xs, T, c, {}) for xs in ('TB', 'NS') for c in ('no alphas', 'coulomb', 'one energy') for T in T_LIST]
+    jobs += [(xs, T, c, {}) for xs in ('TB', 'NS') for c in ('no alphas', 'coulomb', 'one energy', 'half', 'double')
+             for T in T_LIST]
     checks = [(xs, 300.0, name, o) for xs in ('wang', 'TB') for name, o in CHECKS if xs == 'wang' or 'alpha_nuclear' in o]
     checks += [(xs, 300.0, f'n_i = {n:.0e} cm^-3', dict(n_i=n)) for xs in ('wang', 'TB') for n in DENSITIES]
     with ProcessPoolExecutor(a.jobs) as ex:

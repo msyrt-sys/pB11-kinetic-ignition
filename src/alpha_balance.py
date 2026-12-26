@@ -133,8 +133,10 @@ def peak(xs, n_i=1e14, start=None, **kw):
 
     T0, f0 = start or START[xs]
     x = np.array([T0 / 100.0, 10.0 * f0])
-    minimize(neg, x, method='Nelder-Mead',
-             options={'xatol': 1e-3, 'fatol': 1e-9, 'initial_simplex': x + [[0, 0], [0.2, 0], [0, 0.1]]})
+    r = minimize(neg, x, method='Nelder-Mead',
+                 options={'xatol': 1e-3, 'fatol': 1e-9, 'initial_simplex': x + [[0, 0], [0.2, 0], [0, 0.1]]})
+    if not r.success:
+        raise RuntimeError(f'peak, {xs}: {r.message}')
     return best
 
 
@@ -181,8 +183,10 @@ def recovery(xs, n_i=1e14, eta=None, **kw):
         return c
 
     x = np.array([START[xs][0] / 100.0, 10.0 * START[xs][1], 4.0])
-    minimize(cost, x, method='Nelder-Mead', options={
+    r = minimize(cost, x, method='Nelder-Mead', options={
         'xatol': 1e-3, 'fatol': 1e-8, 'initial_simplex': x + [[0, 0, 0], [0.3, 0, 0], [0, 0.1, 0], [0, 0, -0.5]]})
+    if not r.success:
+        raise RuntimeError(f'recovery, {xs}: {r.message}')
     return best
 
 
@@ -200,7 +204,9 @@ def gain_with_ash(xs, ratio, n_i=1e14, **kw):
         return -b['M_x']
 
     x = np.array([2.6, 1.4, 15.7 - 0.5 * np.log10(ratio / 0.1)])
-    minimize(neg, x, method='Nelder-Mead', options={
+    r = minimize(neg, x, method='Nelder-Mead', options={
         'xatol': 1e-3, 'fatol': 1e-8, 'initial_simplex': x + [[0, 0, 0], [0.3, 0, 0], [0, 0.3, 0], [0, 0, 0.3]]})
+    if not r.success:
+        raise RuntimeError(f'gain_with_ash, {xs}: {r.message}')
     best['G'] = best['M_x'] / (1.0 - best['M_x'])
     return best

@@ -17,8 +17,8 @@ is the fraction of the electron share that is given to the ions at no cost.
   G_p = E_fus/E_spark                 pulse gain
   M_p = E_fus/(E_brems + E_transport) fusion energy over losses
 
-n_p + n_B = n_i at t = 0. tau_E is given for n_i = 1e14 cm^-3; at another density the time is
-shorter by n_i/1e14, so that n_i tau_E is the same. The run stops with an error if the energy
+n_p + n_B = n_i at t = 0. The values of n_i tau_E are the same at all densities; the CSV files
+give tau_E and t_end in s. The run stops with an error if the energy
 balance E_spark + E_fus = E_brems + E_transport + U_end is violated by more than 1e-5 E_spark.
 
 Dense plasmas without heat conduction (tau_E infinite), 1e26 and 1e27 cm^-3, as in Ochs et al.,
@@ -28,7 +28,8 @@ with the choices of that work: fusion rate times phi_k(T_i), the cross section p
 Putvinski et al. for the Sikora-Weller data, and the electron energy 3/2 T_e.
 
 Outputs (figures/): pulsed_grid.csv (every pulse with conduction), pulsed_summary.csv (maxima over
-T_i(0) = 200-800 keV), pulsed_lines.csv (maxima versus tau_E), pulsed_dense.csv (dense plasmas).
+T_i(0) = 200-800 keV), pulsed_lines.csv (maxima versus tau_E), pulsed_dense.csv (dense plasmas:
+the pulse with the largest G_p, and the largest M_p of all pulses).
 
 Usage: python pulsed_0d_model.py [--jobs N]
 """
@@ -82,7 +83,6 @@ def powers(n_p, n_B, n_a, T_i, T_e, xs, f_ch, K=1.0):
 def pulse(xs, T_i0, tau_E, f_ch=0.0, te_ratio=0.1, f_B=0.15, T_stop=T_STOP, n_i=N_I, series=False,
           kinetic=False, relativistic=True):
     c, s_n = 1.5 * keV_to_erg, n_i / N_I
-    tau = tau_E / s_n
     n_p, n_B = (1.0 - f_B) * n_i, f_B * n_i
     U_i0 = c * n_i * T_i0
     E_e0 = float(pb.electron_energy(te_ratio * T_i0)) if relativistic else 1.5 * te_ratio * T_i0
@@ -97,15 +97,15 @@ def pulse(xs, T_i0, tau_E, f_ch=0.0, te_ratio=0.1, f_B=0.15, T_stop=T_STOP, n_i=
     def rhs(t, y):
         T_i, T_e = temperatures(y)
         P_F, P_ae, P_ie, P_B, rate = powers(*y[2:5], T_i, T_e, xs, f_ch, phi_k(T_i) if kinetic else 1.0)
-        return [P_F - P_ae - P_ie - y[0] / tau, P_ae + P_ie - P_B - y[1] / tau,
-                -rate, -rate, 3.0 * rate, P_F, P_B, (y[0] + y[1]) / tau]
+        return [P_F - P_ae - P_ie - y[0] / tau_E, P_ae + P_ie - P_B - y[1] / tau_E,
+                -rate, -rate, 3.0 * rate, P_F, P_B, (y[0] + y[1]) / tau_E]
 
     def stop(t, y):
         return temperatures(y)[0] - T_stop
     stop.terminal, stop.direction = True, -1
     y0 = np.array([U_i0, U_e0, n_p, n_B, 0.0, 0.0, 0.0, 0.0])
     s = solve_ivp(rhs, (0.0, 2000.0 / s_n), y0, method='Radau', events=stop, rtol=1e-6,
-                  atol=s_n * np.array([1.0, 1.0, 1e6, 1e6, 1e6, 1.0, 1.0, 1.0]), max_step=max(tau_E, 1.0) / s_n)
+                  atol=s_n * np.array([1.0, 1.0, 1e6, 1e6, 1e6, 1.0, 1.0, 1.0]), max_step=max(tau_E, 1.0 / s_n))
     y = s.y[:, -1]
     E_fus, E_brems, E_tr = y[5:]
     residual = (E_s + E_fus - E_brems - E_tr - y[0] - y[1]) / E_s
@@ -132,9 +132,10 @@ def dense(jobs):
                 for te_ratio, T0 in ((1.0, np.arange(120.0, 261.0, 10.0)), (0.2, np.arange(200.0, 441.0, 20.0))):
                     grid = [dict(xs=xs, T_i0=float(T), tau_E=np.inf, te_ratio=te_ratio, f_B=f, T_stop=40.0, n_i=n_i,
                                  kinetic=kinetic, relativistic=relativistic) for f in F_DENSE for T in T0]
-                    b = max(ex.map(_job, grid, chunksize=4), key=lambda r: r['G_p'])
+                    res = list(ex.map(_job, grid, chunksize=4))
+                    b = max(res, key=lambda r: r['G_p'])
                     out.append([xs, name, f'{n_i:g}', te_ratio, f"{b['G_p']:.4f}", f"{b['M_p']:.4f}", b['f_B'],
-                                f"{b['T_i0']:.0f}", f"{b['burnup']:.3f}"])
+                                f"{b['T_i0']:.0f}", f"{b['burnup']:.3f}", f"{max(r['M_p'] for r in res):.4f}"])
                     print(f'  {xs:<5} {name:<22} n_i = {n_i:g}, T_e/T_i = {te_ratio}: max G_p {b["G_p"]:.3f}', flush=True)
     return out
 
@@ -159,7 +160,7 @@ def main():
     a = ap.parse_args()
     cases = [dict(f_ch=f) for f in (0.0, 0.3, 1.0)] + [dict(te_ratio=r) for r in (0.05, 0.2, 0.4)] + [dict(T_stop=40.0)]
     cases += [dict(f_B=0.2), dict(f_B=0.2, n_i=1e20), dict(f_B=0.2, n_i=1e24)]
-    jobs = [dict(xs=xs, T_i0=float(T), tau_E=float(t), **c)
+    jobs = [dict(xs=xs, T_i0=float(T), tau_E=float(t) / (c.get('n_i', N_I) / N_I), **c)
             for c in cases for xs in ('TB', 'wang') for t in TAU_E for T in TI0
             if 'f_ch' in c or t in (TAU_E[8], TAU_E[-1])]
     with ProcessPoolExecutor(a.jobs) as ex:
@@ -172,11 +173,11 @@ def main():
         for xs in ('TB', 'wang'):
             sel = [r for r in res if r['xs'] == xs and all(r[k] == v for k, v in {**DEFAULT, **c}.items())]
             name = ', '.join(f'{k} = {v:g}' for k, v in c.items())
-            for top in (1.0, 100.0):
+            for top in (r * N_I / c.get('n_i', N_I) for r in (1.0, 100.0)):
                 for key in ('G_p', 'M_p'):
                     b = max((r for r in sel if r['tau_E'] <= top * (1 + 1e-9)), key=lambda r: r[key])
                     summary.append([xs, name, f'{top:g}', key, f'{b[key]:.6g}', f"{b['T_i0']:.0f}", f"{b['U_end']:.4f}"])
-                    print(f'  {xs:<5} {name:<24} tau_E <= {top:>3g} s: max {key} {b[key]:.4f} at T_i(0) = {b["T_i0"]:.0f} keV')
+                    print(f'  {xs:<5} {name:<24} tau_E <= {top:>5g} s: max {key} {b[key]:.4f} at T_i(0) = {b["T_i0"]:.0f} keV')
             for t in sorted({r['tau_E'] for r in sel}):
                 q = [r for r in sel if r['tau_E'] == t]
                 lines.append([xs, name, f'{t:.6g}'] + [f'{max(r[k] for r in q):.6g}' for k in ('G_p', 'M_p')])
@@ -184,7 +185,7 @@ def main():
           ['cross_section', 'case', 'tau_E_max_s', 'quantity', 'maximum', 'Ti0_keV', 'U_end_over_E_spark'], summary)
     write(os.path.join(a.out, 'pulsed_lines.csv'), ['cross_section', 'case', 'tau_E_s', 'max_G_p', 'max_M_p'], lines)
     write(os.path.join(a.out, 'pulsed_dense.csv'), ['cross_section', 'choices', 'n_i', 'Te0_over_Ti0', 'max_G_p', 'M_p',
-                                                    'f_B', 'Ti0_keV', 'burnup'], dense(a.jobs))
+                                                    'f_B', 'Ti0_keV', 'burnup', 'max_M_p'], dense(a.jobs))
     print(f"  largest energy residual {max(abs(r['residual']) for r in res):.1e}")
 
 

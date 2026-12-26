@@ -200,7 +200,7 @@ ROWS = [
     ('Rider bremsstrahlung', dict(brems='rider')),
     ('0.6 MeV resonance -10%', dict(resonance=-0.10)),
     ('0.6 MeV resonance +10%', dict(resonance=0.10)),
-    ('0.6 MeV resonance scaled to 0.7 b', dict(resonance='0.7 b')),
+    ('0.6 MeV resonance scaled to 0.7 b at 0.6 MeV', dict(resonance='0.7 b')),
     ('cross section below 0.4 MeV +10%', dict(low=0.10)),
     ('f_B = 1/6', dict(f_B=1.0 / 6.0)),
     ('n_i = 1e15', dict(n_i=1e15)),

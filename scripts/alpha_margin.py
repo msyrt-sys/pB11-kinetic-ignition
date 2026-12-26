@@ -15,7 +15,8 @@ Levels, each including the previous one
 Outputs (figures/)
   alpha_margin.csv            levels for three cross sections, n_i = 1e14 ... 1e24 cm^-3
   alpha_margin_checks.csv     n_i = 1e14 cm^-3, level 'charge': lower edge of the alpha
-                              population, birth spectrum, nuclear scattering, alpha grid;
+                              population, birth spectrum, nuclear scattering (without it, and with
+                              the nuclear part of the cross section times 0.5 or 2), alpha grid;
                               thermal ash, impurities, synchrotron loss; steady burn (M_x)
                               with a synchrotron loss, and with 1.6 times the fusion rate;
                               the favorable changes of Sec. IV combined (M, M_x). The
@@ -28,7 +29,8 @@ Outputs (figures/)
                               n_i = 1e14 cm^-3; density at which the TB margin reaches 1, and
                               at which M_x reaches 1 with 1.6 times the fusion rate;
                               n_i tau_E for G = 1 and for half of the largest gain; largest
-                              ratio of the ash and energy confinement times that allows G = 1;
+                              ratio of the ash and energy confinement times that allows G = 1; both
+                              limits for G = 1 also with the favorable changes of Sec. IV combined;
                               field with the pressure of the plasma and emitted synchrotron power
   alpha_margin_boron.csv      steady burn: boron temperature from its own energy balance, and
                               M_x with it, for two divisions of the external heating
@@ -80,8 +82,11 @@ FAVORABLE = dict(resonance=0.1, kappa=0.95, brems=bx.p_rider, shape='mono', K=1.
 CHECKS = (
     ('reference', {}),
     *((f'lower edge {c} T_i', dict(cut=c)) for c in (1.0, 2.0, 3.0)),
+    *((f'steady burn, lower edge {c} T_i', dict(exhaust=True, cut=c)) for c in (1.0, 3.0)),
     ('one birth energy (Q + E_cm)/3', dict(shape='mono')),
     ('no nuclear p-alpha scattering', dict(nuclear=False)),
+    *((f'{k}nuclear p-alpha cross section times {s}', dict(o, nuclear=s))
+      for k, o in (('', {}), ('steady burn, ', dict(exhaust=True))) for s in (0.5, 2.0)),
     ('collision operator for nuclear p-alpha scattering', dict(nuclear='boltzmann')),
     ('steady burn, collision operator for nuclear p-alpha scattering', dict(exhaust=True, nuclear='boltzmann')),
     ('alpha grid 800 cells', dict(n=800)),
@@ -93,7 +98,17 @@ CHECKS = (
     ('steady burn, synchrotron loss 50% of P_B', dict(exhaust=True, sync=0.5)),
     ('steady burn, fusion rate times 1.6', dict(exhaust=True, K=1.6)),
     ('combined favorable changes', FAVORABLE),
-    ('steady burn, combined favorable changes', dict(FAVORABLE, exhaust=True)))
+    ('steady burn, combined favorable changes', dict(FAVORABLE, exhaust=True)),
+    ('steady burn, no electrons replaced, combined favorable changes', dict(FAVORABLE, exhaust='alphas')))
+
+
+def prepared(xs, options):
+    """Options of alpha_balance: a change of the 0.6 MeV resonance becomes a factor on the fusion rate at 300 keV."""
+    options = dict(options)
+    if resonance := options.pop('resonance', 0.0):
+        factor = ml.reactivity(300.0, dict(ml.REFERENCE, xs=xs, resonance=resonance)) / float(pb.reactivity(300.0, xs))
+        options['K'] = options.get('K', 1.0) * factor
+    return options
 
 
 def run(job):
@@ -103,9 +118,7 @@ def run(job):
         b = pb.thermal_balance((1 - p['f_B']) * n_i, p['f_B'] * n_i, p['T_i'], xs)
         return dict(b, f_B=p['f_B'], M_x=b['M'], P_ae=b['f_ae'] * b['P_F'], P_xe=0.0, P_xa=0.0,
                     n_alpha_over_ni=0.0, n_alpha_over_ne=0.0, slowing_time=float('nan'))
-    options = dict(LEVELS[level], **options)
-    if resonance := options.pop('resonance', 0.0):               # as a factor on the fusion rate at 300 keV
-        options['K'] *= ml.reactivity(300.0, dict(ml.REFERENCE, xs=xs, resonance=resonance)) / float(pb.reactivity(300.0, xs))
+    options = prepared(xs, dict(LEVELS[level], **options))
     if at := options.pop('at', None):
         T_i, f_B = at
         b = ab.balance((1.0 - f_B) * n_i, f_B * n_i, T_i, xs, **options)
@@ -171,26 +184,29 @@ def threshold(job):
     return 10.0**brentq(lambda x: run((xs, 10.0**x, level, options))[GOAL[level]] - 1.0, lo, hi, xtol=1e-3)
 
 
-def gain(job):
+def gain(job, options={}):
     """Steady burn at the largest gain for n_i tau_E = n_tau (cm^-3 s) and tau_ash = ratio * tau_E."""
     xs, ratio, n_tau = job
-    b = ab.peak(xs, 1e14, exhaust=True, tau_E=n_tau / 1e14, tau_ash=ratio * n_tau / 1e14 if ratio else 0.0)
+    b = ab.peak(xs, 1e14, exhaust=True, tau_E=n_tau / 1e14, tau_ash=ratio * n_tau / 1e14 if ratio else 0.0,
+                **prepared(xs, options))
     return dict(b, G=b['M_x'] / (1.0 - b['M_x']))
 
 
 def gain_threshold(job):
     """n_i tau_E at which the largest gain is G."""
-    xs, G = job
-    return 10.0**brentq(lambda x: gain((xs, 0.0, 10.0**x))['G'] - G, 14.0, 18.0, xtol=1e-3)
+    xs, G, options = job
+    return 10.0**brentq(lambda x: gain((xs, 0.0, 10.0**x), options)['G'] - G, 14.0, 18.0, xtol=1e-3)
 
 
 def ash_gain(job):
     return ab.gain_with_ash(*job)
 
 
-def ash_threshold(xs):
+def ash_threshold(job):
     """tau_ash/tau_E at which the largest gain is 1."""
-    return 10.0**brentq(lambda x: ab.gain_with_ash(xs, 10.0**x)['G'] - 1.0, -2.0, -0.5, xtol=1e-3)
+    xs, options = job
+    options = prepared(xs, options)
+    return 10.0**brentq(lambda x: ab.gain_with_ash(xs, 10.0**x, **options)['G'] - 1.0, -2.0, -0.5, xtol=1e-3)
 
 
 def synchrotron(xs):
@@ -249,7 +265,7 @@ def main():
         jobs = [(xs, name, fixed(xs, o)) for xs in ml.XS for name, o in CHECKS]
         rows = []
         for (xs, name, _), b in zip(jobs, ex.map(run, [(xs, 1e14, 'charge', o) for xs, _, o in jobs])):
-            goal, level = ('M_x', 'exhaust') if 'steady' in name else ('M', 'charge')
+            goal, level = ('M', 'charge') if 'steady' not in name else ('M_x', 'exhaust_alphas' if 'no electrons' in name else 'exhaust')
             rel = 100 * (b[goal] / res[xs, 1e14, level][goal] - 1)
             rows.append([xs, name, f'{rel:.2f}', *fmt(b)])
             print(f"  {xs:<5} {name:<62} {goal} {b[goal]:.4f} ({rel:+.2f}%)")
@@ -286,12 +302,15 @@ def main():
                'n_ash_over_ni', 'W_over_PF_s'],
               [[xs, f'{r:g}', f'{x:.4e}', *(f'{b[k]:.5g}' for k in ('G', 'M_x', 'M', 'T_i', 'f_B', 'T_e', 'n_ash_over_ni')),
                 f"{b['W'] / b['P_F']:.4g}"] for (xs, r, x), b in G.items()])
-        jobs = [(xs, name, g) for xs in ml.XS
-                for name, g in (('G = 1', 1.0), ('half of the largest G', 0.5 * G[xs, 0.0, np.inf]['G']))]
-        for (xs, name, _), x in zip(jobs, ex.map(gain_threshold, [(xs, g) for xs, _, g in jobs])):
+        favorable = 'G = 1, combined favorable changes'
+        jobs = [(xs, name, g, o) for xs in ml.XS
+                for name, g, o in (('G = 1', 1.0, {}), ('half of the largest G', 0.5 * G[xs, 0.0, np.inf]['G'], {}),
+                                   (favorable, 1.0, FAVORABLE))]
+        for (xs, name, *_), x in zip(jobs, ex.map(gain_threshold, [(xs, g, o) for xs, _, g, o in jobs])):
             note(xs, 'exhaust', f'n_i tau_E (cm^-3 s), {name}', x)
-        for xs, x in zip(ml.XS, ex.map(ash_threshold, ml.XS)):
-            note(xs, 'exhaust', 'tau_ash/tau_E, G = 1', x)
+        jobs = [(xs, name, o) for xs in ml.XS for name, o in (('G = 1', {}), (favorable, FAVORABLE))]
+        for (xs, name, _), x in zip(jobs, ex.map(ash_threshold, [(xs, o) for xs, _, o in jobs])):
+            note(xs, 'exhaust', f'tau_ash/tau_E, {name}', x)
         for xs, (B, P) in zip(ml.XS, ex.map(synchrotron, ml.XS)):
             note(xs, 'exhaust', 'field (T) with the pressure of the plasma', B)
             note(xs, 'exhaust', 'synchrotron emission in this field / P_B', P)
