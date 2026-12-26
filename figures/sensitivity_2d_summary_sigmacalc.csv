@@ -1,3 +1,0 @@
-cross_section,p_star_ignition_threshold,frac_box_sub_ignition,"peak_at_nominal(0.05,1.0)","peak_at_conservative(0.01,0.5)",thermal_only_peak,"putvinski_only_peak(no_Rmatrix,n_a=0.05)"
-TB,inf,1.0000,0.9733,0.9872,0.9593,0.9900
-wang,inf,1.0000,0.8109,0.8211,0.7991,0.8227

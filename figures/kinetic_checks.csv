@@ -1,0 +1,17 @@
+cross_section,case,K,difference
+wang,reference,1.003852,
+TB,reference,1.004474,
+wang,600 proton cells,1.003874,+0.000022
+wang,velocity limit 8.5 v_th,1.003852,-0.000000
+wang,splitting at sin(theta/2) = 0.1,1.003852,-0.000000
+wang,splitting at sin(theta/2) = 0.35,1.003837,-0.000015
+wang,finer angular and energy quadrature,1.003850,-0.000002
+wang,all nuclear scattering by velocity moments,0.998379,-0.005473
+wang,collision operator in the equation of the alphas,1.004211,+0.000359
+wang,one birth energy (Q + E_cm)/3,1.005922,+0.002070
+wang,T_e 10 keV lower,1.003835,-0.000017
+TB,collision operator in the equation of the alphas,1.005058,+0.000584
+wang,n_i = 1e+20 cm^-3,1.003605,-0.000247
+wang,n_i = 1e+24 cm^-3,1.002173,-0.001679
+TB,n_i = 1e+20 cm^-3,1.003600,-0.000874
+TB,n_i = 1e+24 cm^-3,1.000923,-0.003551

@@ -1,0 +1,9 @@
+step,M_peak,phi_lnM,percent
+start,0.846965,,
+bremsstrahlung,,-0.034872,-3.427
+relativistic factor R(T_e),,-0.028298,-2.790
+alpha heating of electrons,,-0.007269,-0.724
+energy per reaction,,-0.002018,-0.202
+fuel mix,,0.021673,2.191
+of the bremsstrahlung share: prefactor alone,,-0.022528,-2.228
+end,0.805027,-0.050783,-4.952

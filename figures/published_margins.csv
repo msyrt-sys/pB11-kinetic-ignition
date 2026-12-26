@@ -1,0 +1,28 @@
+work,choices,Ti_keV,M,Te_keV,published
+Putvinski 2019,fusion power times 1.106,300.0,1.0419,156.6,1.030 (read from Fig. 4)
+Putvinski 2019,without this factor,300.0,0.9458,156.1,
+Putvinski 2019,"without this factor, cross section of its Fig. 2",300.0,0.9784,156.2,
+Putvinski 2019,"all choices of this work, pure fuel",300.0,0.9560,154.4,
+Ochs 2022,"as stated, maximum",306.6,1.0386,158.6,
+Ochs 2022,as stated,300.0,1.0383,156.6,1.028 near 300 keV
+Ochs 2022,"as stated, ash 2.556% of n_i",308.3,1.0000,156.4,2% of n_i
+Ochs 2022,half of the exchange,332.3,1.2595,136.7,
+Ochs 2022,"half of the exchange, ash 17.545% of n_i",342.9,1.0000,122.6,
+Ochs 2022,"without phi_k, maximum",327.8,0.9495,164.3,
+Ochs 2022,without phi_k,300.0,0.9458,156.1,
+Ochs 2022,"  and one alpha energy, no reactant energy",300.0,0.9560,154.4,
+Ochs 2022,"all choices of this work, pure fuel",300.0,0.9560,154.4,
+Liu 2025,"as stated, n_p = 5 n_B",300.0,1.0607,136.2,"1.091, T_e 136.1 keV"
+Liu 2025,"as stated, 85:15",300.0,1.0774,138.7,"1.091, T_e 136.1 keV"
+Liu 2025,NRL Coulomb logarithm,300.0,0.9820,147.7,
+Liu 2025,  and alpha heating of electrons,300.0,0.9571,151.6,
+Liu 2025,"all choices of this work, pure fuel",300.0,0.9426,151.9,
+Liu 2026,"as stated, lnL = 18",300.0,1.0215,146.7,1.021 (from n tau = 8e22 m^-3 s)
+Liu 2026,the same with lnL = 15,300.0,1.0774,138.7,
+Liu 2026,NRL Coulomb logarithm,300.0,0.9971,150.4,
+Liu 2026,  and alpha heating of electrons,300.0,0.9725,154.2,
+Liu 2026,"all choices of this work, pure fuel",300.0,0.9560,154.4,
+"This work, Fig. 2",pure fuel,315.2,0.9990,163.0,
+"This work, Fig. 2",with alphas,299.2,0.9426,161.1,
+"This work, Fig. 2","steady burn, M_x",256.4,0.7461,139.5,
+"This work, Fig. 2","steady burn, no electrons replaced, M_x",266.9,0.8286,150.7,

@@ -1,0 +1,33 @@
+quantity,value
+"Eqs. 8-13, NRL Coulomb logarithm: peak P_fus/P_brem",0.8470
+  at T (keV),344
+constant kappa*lnL that fits Fig. 9 best,8.04
+  rms deviation (%),16.76
+  peak of that curve,1.1124 at 411 keV
+density (cm^-3) that fits Fig. 9 best with the NRL logarithm,7.3e+23
+  rms deviation (%) at this density,16.11
+  peak at n_i = 1e+16 cm^-3,0.8794
+  peak at n_i = 1e+18 cm^-3,0.9187
+  peak at n_i = 1e+20 cm^-3,0.9676
+  peak at n_i = 1e+22 cm^-3,1.0311
+largest kappa*lnL with peak P_fus/P_brem >= 1,11.33
+"Fig. 8: T_e/T implied, range and mean over 100-900 keV","0.381-0.388, 0.386"
+"Eqs. 11-13, NRL logarithm: T_e/T at 100 and 900 keV","0.709, 0.288"
+Fig. 3 reactivity: rms deviation (%) from Table 1 at E,7.07
+Fig. 3 reactivity: rms deviation (%) from Table 1 at (12/11)E,1.02
+Fig. 3 reactivity: best energy scale (12/11 = 1.0909),1.0937 (rms 1.00%)
+Fig. 8 fusion power: rms deviation (%) from Table 1 at E,5.36
+Fig. 8 fusion power: rms deviation (%) from Table 1 at (12/11)E,0.36
+Fig. 8 fusion power: best energy scale (12/11 = 1.0909),1.0859 (rms 0.20%)
+"Fig. 9, constant T_e/T, Table 1 at E: best T_e/T",0.3723
+"Fig. 9, constant T_e/T, Table 1 at E: rms deviation (%)",4.99
+"Fig. 9, constant T_e/T, Table 1 at E: peak",1.0994 at 266 keV
+"Fig. 9, constant T_e/T, Table 1 at (12/11)E: best T_e/T",0.3869
+"Fig. 9, constant T_e/T, Table 1 at (12/11)E: rms deviation (%)",0.04
+"Fig. 9, constant T_e/T, Table 1 at (12/11)E: peak",1.0947 at 247 keV
+"  same, wang curve: published / computed peak",1.095 at 247 keV / 1.0947 at 247 keV = 1.000
+"  same, TB curve: published / computed peak",1.253 at 250 keV / 1.3180 at 250 keV = 0.951
+"  same, NS curve: published / computed peak",0.982 at 232 keV / 1.0755 at 235 keV = 0.913
+"reference balance of this work, Table 1 at (12/11)E: peak",0.8129 at 297 keV
+"reference balance of this work, Table 1 at E: peak",0.8050 at 324 keV
+Table 1: E of the maximum cross section (keV); same at (12/11)E,589; 540

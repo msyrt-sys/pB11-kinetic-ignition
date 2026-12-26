@@ -1,0 +1,70 @@
+quantity,cross_section,T_keV,separate_program,main_code,difference_percent,difference_percent_same_S_continuation
+reactivity (cm^3/s),TB,75,2.779145e-17,2.779054e-17,0.0033,0.0032
+reactivity (cm^3/s),TB,100,7.034947e-17,7.034726e-17,0.0031,0.0031
+reactivity (cm^3/s),TB,200,2.947611e-16,2.947524e-16,0.0030,0.0029
+reactivity (cm^3/s),TB,300,4.374001e-16,4.373875e-16,0.0029,0.0028
+reactivity (cm^3/s),TB,400,5.131845e-16,5.131702e-16,0.0028,0.0027
+reactivity (cm^3/s),TB,500,5.604336e-16,5.604185e-16,0.0027,0.0026
+reactivity (cm^3/s),TB,600,5.956903e-16,5.956747e-16,0.0026,0.0025
+peak P_F/P_B,TB,338.2,1.047330,1.046874,0.0435,
+"maximum of M, pure fuel",TB,323.0,0.966821,0.966831,-0.0010,
+"maximum of M, with alphas",TB,307.1,0.912737,0.912726,0.0012,
+"maximum of M_x, steady burn",TB,264.3,0.724198,0.72419,0.0011,
+"maximum of M_x, steady burn, no electrons replaced",TB,274.6,0.802819,0.80281,0.0011,
+"maximum of M, with alphas, n_i = 1e20 cm^-3",TB,320.0,1.023373,1.02336,0.0013,
+"maximum of M_x, steady burn, n_i = 1e24 cm^-3",TB,273.2,0.895762,0.89575,0.0014,
+"maximum of M_x, steady burn, n_i tau_E = 1e16 cm^-3 s",TB,269.2,0.646960,0.64695,0.0016,
+"K, reference case",TB,300,1.004503,1.004474,0.0029,
+"K, no alphas",TB,300,0.999043,0.999008,0.0035,
+"K, Coulomb scattering by the alphas only",TB,300,1.009846,1.009880,-0.0034,
+"K, n_i = 1e20 cm^-3",TB,300,1.003659,1.003600,0.0058,
+"K, n_i = 1e24 cm^-3",TB,300,1.001058,1.000923,0.0135,
+"K, reference case",TB,150,0.996399,0.996358,0.0041,
+"K, reference case",TB,200,0.999911,0.999847,0.0064,
+"K, reference case",TB,400,1.003942,1.003933,0.0009,
+"K, reference case",TB,600,1.000371,1.000342,0.0029,
+reactivity (cm^3/s),Wang,75,2.564287e-17,2.564204e-17,0.0032,0.0033
+reactivity (cm^3/s),Wang,100,6.277154e-17,6.276960e-17,0.0031,0.0031
+reactivity (cm^3/s),Wang,200,2.476432e-16,2.476360e-16,0.0029,0.0029
+reactivity (cm^3/s),Wang,300,3.628189e-16,3.628088e-16,0.0028,0.0028
+reactivity (cm^3/s),Wang,400,4.273676e-16,4.273561e-16,0.0027,0.0027
+reactivity (cm^3/s),Wang,500,4.724443e-16,4.724321e-16,0.0026,0.0026
+reactivity (cm^3/s),Wang,600,5.109359e-16,5.109231e-16,0.0025,0.0025
+peak P_F/P_B,Wang,342.8,0.868989,0.868608,0.0439,
+"maximum of M, pure fuel",Wang,323.9,0.805019,0.805027,-0.0010,
+"maximum of M, with alphas",Wang,308.4,0.767194,0.767186,0.0010,
+"maximum of M_x, steady burn",Wang,267.3,0.628705,0.6287,0.0008,
+"maximum of M_x, steady burn, no electrons replaced",Wang,277.2,0.687515,0.687509,0.0009,
+"maximum of M, with alphas, n_i = 1e20 cm^-3",Wang,324.0,0.863485,0.863476,0.0011,
+"maximum of M_x, steady burn, n_i = 1e24 cm^-3",Wang,278.8,0.784062,0.784055,0.0009,
+"maximum of M_x, steady burn, n_i tau_E = 1e16 cm^-3 s",Wang,271.7,0.558976,0.55897,0.0011,
+"K, reference case",Wang,300,1.003873,1.003852,0.0021,
+"K, no alphas",Wang,300,0.999352,0.999320,0.0032,
+"K, Coulomb scattering by the alphas only",Wang,300,1.007360,1.007372,-0.0012,
+"K, n_alpha = 0.08 n_i",Wang,300,1.018126,1.018173,-0.0046,
+"K, n_i = 1e20 cm^-3",Wang,300,1.003639,1.003605,0.0034,
+"K, n_i = 1e24 cm^-3",Wang,300,1.002248,1.002173,0.0074,
+"K, reference case",Wang,150,0.997509,0.997473,0.0036,
+"K, reference case",Wang,200,1.000406,1.000353,0.0053,
+"K, reference case",Wang,400,1.003268,1.003266,0.0002,
+"K, reference case",Wang,600,0.999583,0.999562,0.0021,
+reactivity (cm^3/s),NS,75,2.567502e-17,2.567419e-17,0.0032,0.0033
+reactivity (cm^3/s),NS,100,6.298909e-17,6.298715e-17,0.0031,0.0031
+reactivity (cm^3/s),NS,200,2.471085e-16,2.471014e-16,0.0029,0.0029
+reactivity (cm^3/s),NS,300,3.516165e-16,3.515853e-16,0.0089,0.0028
+reactivity (cm^3/s),NS,400,3.944573e-16,3.940928e-16,0.0925,0.0027
+reactivity (cm^3/s),NS,500,4.103341e-16,4.084478e-16,0.4618,0.0027
+reactivity (cm^3/s),NS,600,4.161867e-16,4.105217e-16,1.3799,0.0026
+peak P_F/P_B,NS,299.0,0.835969,0.835589,0.0455,
+"maximum of M, pure fuel",NS,289.0,0.779279,0.779287,-0.0010,
+"maximum of M, with alphas",NS,281.1,0.746990,0.746983,0.0010,
+"maximum of M_x, steady burn",NS,254.2,0.620410,0.620405,0.0008,
+"maximum of M_x, steady burn, no electrons replaced",NS,261.6,0.676083,0.676077,0.0008,
+"maximum of M, with alphas, n_i = 1e20 cm^-3",NS,290.8,0.837544,0.837534,0.0011,
+"maximum of M_x, steady burn, n_i = 1e24 cm^-3",NS,264.0,0.772383,0.772375,0.0010,
+"maximum of M_x, steady burn, n_i tau_E = 1e16 cm^-3 s",NS,257.4,0.550844,0.55084,0.0008,
+"K, reference case",NS,300,1.003569,1.003530,0.0039,
+"K, reference case",NS,150,0.996742,0.996699,0.0043,
+"K, reference case",NS,200,0.999586,0.999520,0.0066,
+"K, reference case",NS,400,1.003762,1.003747,0.0015,
+"K, reference case",NS,600,1.001613,1.001608,0.0005,

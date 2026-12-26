@@ -1,0 +1,22 @@
+cross_section,case,share_of_Q
+TB,Eq. (4),0.0754
+TB,"cold ions, one birth energy Q/3",0.0603
+TB,  contribution of the ion temperature,0.0439
+TB,  contribution of the kinetic energy of the nuclei,0.0327
+TB,  contribution of the spread of the birth energies,0.0237
+TB,all three,0.1607
+TB,and nuclear scattering,0.1516
+wang,Eq. (4),0.0759
+wang,"cold ions, one birth energy Q/3",0.0605
+wang,  contribution of the ion temperature,0.0442
+wang,  contribution of the kinetic energy of the nuclei,0.0329
+wang,  contribution of the spread of the birth energies,0.0237
+wang,all three,0.1614
+wang,and nuclear scattering,0.1524
+NS,Eq. (4),0.0814
+NS,"cold ions, one birth energy Q/3",0.0650
+NS,  contribution of the ion temperature,0.0412
+NS,  contribution of the kinetic energy of the nuclei,0.0311
+NS,  contribution of the spread of the birth energies,0.0248
+NS,all three,0.1622
+NS,and nuclear scattering,0.1539

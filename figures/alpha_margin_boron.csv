@@ -1,0 +1,7 @@
+cross_section,external_heating,Ti_keV,TB_minus_Tp_keV,M_x_one_temperature,M_x
+TB,by number,264.3,0.35,0.72419,0.72412
+TB,protons,264.3,-1.78,0.72419,0.72456
+wang,by number,267.3,-0.66,0.62870,0.62882
+wang,protons,267.3,-3.48,0.62870,0.62935
+NS,by number,254.2,-0.71,0.62040,0.62054
+NS,protons,254.2,-3.26,0.62040,0.62104

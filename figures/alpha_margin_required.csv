@@ -1,0 +1,34 @@
+cross_section,level,quantity,value,M,M_x,Ti_keV,f_B,Te_keV,n_alpha_over_ni
+TB,charge,fusion power,1.1045,1,1,305.72,0.12494,163.56,0.018613
+TB,exhaust,fusion power,1.5770,1.4384,1,245.88,0.12539,135.93,0.020643
+TB,exhaust_alphas,fusion power,1.3147,1.1592,1,265.03,0.12116,151.72,0.018719
+wang,charge,fusion power,1.3317,1,1,304.41,0.12486,163.16,0.018526
+wang,exhaust,fusion power,1.8931,1.4297,1,241.52,0.12493,134.62,0.020122
+wang,exhaust_alphas,fusion power,1.5817,1.1566,1,261.16,0.12085,150.38,0.018364
+NS,charge,fusion power,1.3684,1,1,278.65,0.12298,155,0.016795
+NS,exhaust,fusion power,1.9125,1.4144,1,233.81,0.12411,132.26,0.019215
+NS,exhaust_alphas,fusion power,1.6059,1.1486,1,249.61,0.11993,146.3,0.017314
+TB,charge,ion-electron exchange,0.7191,1,1,319.43,0.1256,153.13,0.017306
+TB,exhaust,ion-electron exchange,0.2501,1.3701,1,279.61,0.12339,100.4,0.013699
+wang,charge,ion-electron exchange,0.3943,0.99999,0.99999,349.79,0.12569,134.69,0.01495
+wang,exhaust,ion-electron exchange,0.1383,1.3411,1,288.67,0.12061,85.763,0.010951
+NS,charge,ion-electron exchange,0.3440,0.99999,0.99999,308.09,0.12312,120.86,0.012543
+NS,exhaust,ion-electron exchange,0.1281,1.3166,1,273.16,0.11946,81.495,0.0099383
+TB,charge,density (cm^-3),1.02e+19,,,,,,
+wang,exhaust,"density (cm^-3), fusion rate times 1.6",9.63e+20,,,,,,
+NS,exhaust,"density (cm^-3), fusion rate times 1.6",2.39e+21,,,,,,
+TB,exhaust,"n_i tau_E (cm^-3 s), G = 1",2.28e+15,,,,,,
+TB,exhaust,"n_i tau_E (cm^-3 s), half of the largest G",3.98e+15,,,,,,
+wang,exhaust,"n_i tau_E (cm^-3 s), G = 1",4.52e+15,,,,,,
+wang,exhaust,"n_i tau_E (cm^-3 s), half of the largest G",2.99e+15,,,,,,
+NS,exhaust,"n_i tau_E (cm^-3 s), G = 1",4.94e+15,,,,,,
+NS,exhaust,"n_i tau_E (cm^-3 s), half of the largest G",2.95e+15,,,,,,
+TB,exhaust,"tau_ash/tau_E, G = 1",0.164,,,,,,
+wang,exhaust,"tau_ash/tau_E, G = 1",0.0598,,,,,,
+NS,exhaust,"tau_ash/tau_E, G = 1",0.0542,,,,,,
+TB,exhaust,field (T) with the pressure of the plasma,4.41,,,,,,
+TB,exhaust,synchrotron emission in this field / P_B,73.3,,,,,,
+wang,exhaust,field (T) with the pressure of the plasma,4.43,,,,,,
+wang,exhaust,synchrotron emission in this field / P_B,74.3,,,,,,
+NS,exhaust,field (T) with the pressure of the plasma,4.33,,,,,,
+NS,exhaust,synchrotron emission in this field / P_B,70.8,,,,,,
