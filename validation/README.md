@@ -1,96 +1,79 @@
-# Second implementation (cross-check)
+# Separately written programs
 
-This folder contains a **second implementation** of the paper's central thermal,
-combinatorial, pulsed and radial calculations. It shares **no code** with `../src/`
-and was **written with an AI coding assistant (Codex Desktop 0.142.3, model GPT-5.5,
-OpenAI; June 2026)** under the author's direction, from a written description of the
-physics and the main pipeline's headline values, without access to its code. Its
-Coulomb logarithm was later changed from a fixed value (12) to the NRL form with
-Claude Code (see the "Use of AI tools" statement in the manuscript, Sec. II.I).
+Three programs repeat the central calculations. They test the implementation (units, integrals, root finding), not the
+physical assumptions, because all programs use the same cross-section parameters and the same kind of electron balance.
+`../scripts/validation_agreement.py` compares them with the main code and writes `../figures/validation_agreement.csv`.
 
-What it can and cannot establish:
+## Reactivity and pure fuel: `second_implementation.py`
 
-- It **can** catch implementation errors in the main pipeline (units, integrators,
-  sampling, bookkeeping), because it is written independently in a different unit
-  system with different numerical methods.
-- It **cannot** validate the physical assumptions: it uses the same published
-  S-factor coefficients and the same class of physical models (Braginskii/NRL
-  electron–ion exchange, NRL Coulomb logarithm, Rider bremsstrahlung). It is a
-  cross-check of the implementation, not an independent verification of the physics.
+It calculates the reactivity and the thermal ratio P_F/P_B without using any code from `../src/`. It was written with
+Codex Desktop 0.142.3 (model GPT-5.5, OpenAI) between 29 June and 1 July 2026, from a description of the physics and the
+main results of the main code, without being given that code. Its Coulomb logarithm was changed later from a constant to
+the NRL form with Claude Code (Anthropic). Parts that the paper does not use have been removed.
 
-Files:
+| | Main code | Second implementation |
+|:--|:--|:--|
+| Units | cm⁻³, keV, Gaussian | SI |
+| Reactivity integral | fixed grid | `scipy.integrate.quad` |
+| Bremsstrahlung | set to the formula printed by Wang et al. | formula printed by Wang et al. |
+| Ion–electron exchange | relativistic factor R switched off | no relativistic factor |
+| Alpha heating of electrons | switched off | none |
+| NS cross section above 3.5 MeV | zero | S factor kept constant |
 
-- `p11b_independent_validation.py` — standalone implementation (numpy + scipy only).
-- `p11b_results.json` — its archived output (regenerate with the command below).
+- Reactivities at 75–600 keV agree within 0.004 % for TB and Wang et al. For NS they agree within 0.004 % if both codes
+  continue the S factor above 3.5 MeV in the same way; with the different treatment they differ by up to 1.4 % at 600 keV.
+- The maxima of P_F/P_B (f_B = 0.15, n_i = 10¹⁴ cm⁻³) agree within 0.05 %. Main code and second implementation:
+  1.0469 and 1.0473 (TB), 0.8686 and 0.8690 (Wang et al.), 0.8356 and 0.8360 (NS).
+  Most of this difference comes from the ion thermal speed, which only the second implementation keeps in the exchange
+  rate. Without it the maxima agree within 0.011 %.
 
-## How it differs from the main pipeline
+## Alphas and steady burn: `steady_burn.py`
 
-| aspect | main repo (`../src/`) | this implementation |
-|---|---|---|
-| units | mixed practical (cm⁻³, keV) | SI throughout (m⁻³, J) |
-| reactivity integral | repo's own integrator | `scipy.integrate.quad` |
-| bremsstrahlung | NRL classical 5.34×10⁻³¹ (mixed units) × Svensson g(x) | Rider form used by Wang et al., 5.172×10⁻³⁷ W m³ keV⁻¹ᐟ² (~3 % lower) |
-| e–i exchange | Braginskii/NRL rate × Putvinski R(x) | Braginskii/NRL rate (no R) |
-| Coulomb logarithm | NRL, at local n_e, T_e (≈ 19.7) | NRL, at n_i = 10²⁰ m⁻³ |
-| α heating of electrons | classical (Stix) partition | none (all fusion energy to ions) |
-| combinatorial sampling | Sobol QMC | uniform pseudo-random |
-| pulsed model | repo stiff 0-D | own `scipy.solve_ivp` two-temperature ODE |
+It calculates the maxima of P_F/P_B with the fusion alphas and of M_x for a steady burn. It was written with Claude Code
+(Opus 5.6, Anthropic) in December 2026 from the text of the paper, before the main code was opened. Two conventions were
+afterwards taken from the main code: the Coulomb logarithms of the ions and the way in which the widths of the birth
+spectrum are applied. The paper describes both. The program shares the physical constants, the cross-section
+functions σ(E) and the transport integrals of proton–alpha scattering with the main code; the reactivity integral, the
+alpha distribution, the power terms, the root finding and the maximization are separate.
 
-Because the thermal physics choices differ (bremsstrahlung form, R(x), α→e), the
-thermal peaks below are compared with the **same configuration** evaluated by the
-repo's ledger engine (`scripts/margin_ledger.py --task crosscheck`,
-`figures/ledger_validation_crosscheck.csv`), not with the paper's standard balance.
+| | Main code | `steady_burn.py` |
+|:--|:--|:--|
+| Alpha distribution | finite volumes, Chang–Cooper weights, 400 cells | integrating factor and Simpson rule, 1500 intervals |
+| Reactivity integral | fixed grid | Gauss–Legendre panels |
+| Nuclear p–α moments | sum over field speeds and angles | integral over the relative speed |
 
-## What it confirms
+The maxima of M and M_x agree within 0.002 % for all three cross sections: pure fuel, with alphas, steady burn with and
+without replacement of electrons, at 10²⁰ and 10²⁴ cm⁻³, and at n_i τ_E = 10¹⁶ cm⁻³ s.
 
-**Reactivity anchors ⟨σv⟩ (cm³/s).** The two codes agree to **< 0.1 %** at 300 keV:
+## Proton distribution: `proton_distribution.py`
 
-| model | this implementation (300 keV) | repo Table 1 (300 keV) |
-|---|---|---|
-| TB   | 4.374×10⁻¹⁶ | 4.374×10⁻¹⁶ |
-| Wang | 3.628×10⁻¹⁶ | 3.628×10⁻¹⁶ |
-| NS   | 3.516×10⁻¹⁶ | 3.516×10⁻¹⁶ |
+It solves the equation of the proton distribution and calculates the kinetic factor K. It was written with Claude Code
+(Opus 5.6, Anthropic) in December 2026 from `steady_burn.py` and the text of the paper, from which all results for K had
+been removed. The main code for this calculation (`../src/kinetic_model.py`) was not opened. The program shares the
+physical constants and the cross-section functions σ(E) with the main code and takes the reactivity, the electron
+temperature, and the source and collision terms of the alphas from `steady_burn.py`.
 
-TB and Wang also agree to < 0.01 % at 600 keV; the NS parameterization differs by
-~1.4 % at 600 keV (an NS high-energy-tail sensitivity, not a coefficient error).
-The NS S-factor **integral** runs +3.9 % (300 keV) growing to ~+13 % (600 keV) above
-the NS-2000 *analytic* reactivity fit, reproducing the repo's documented
-analytic-vs-integral offset.
+| | Main code | `proton_distribution.py` |
+|:--|:--|:--|
+| Discretization | finite volumes, Chang–Cooper weights, 300 cells | weak form (Galerkin method), cubic splines on 80 cells |
+| Nuclear scattering on alphas | rate matrix between cells, energy and particles conserved | mean change of each spline per collision |
+| p–α amplitude | `../src/alpha_p_elastic.py` | separate code |
+| Electrons of the alphas | left out | included |
 
-**Thermal peak P_F/P_B (Rider bremsstrahlung, Braginskii exchange without R, NRL lnΛ,
-no α→e heating, f_B = 0.15):**
+- K agrees within 7×10⁻⁵ for all three cross sections at 150, 200, 300, 400, and 600 keV, and within 1.4×10⁻⁴ for the
+  other cases at 300 keV: no alphas, Coulomb scattering only, n_α = 0.08 n_i, and n_i = 10²⁰ and 10²⁴ cm⁻³.
+- f/f_M agrees within 0.1 % up to 2 MeV and within 1 % up to 3 MeV (reference case at 300 keV, Wang et al.).
+- Two of these cases were redefined after the first comparison. With Coulomb scattering only, the program had kept the
+  alpha distribution of the reference case (K = 1.0091 for TB and 1.0068 for Wang et al.), whereas the main code leaves
+  nuclear scattering out of the equation of the alphas, too, as the paper states. The prescribed alpha density had
+  been 5 % of all electrons instead of 5 % of the electrons of the fuel (8 % of n_i).
 
-| model | this implementation | repo ledger engine, same configuration |
-|---|---|---|
-| TB   | 1.0473 @ 338 keV | 1.0473 @ 338.3 keV |
-| Wang | 0.8690 @ 343 keV | 0.8689 @ 342.9 keV |
-| NS   | 0.8360 @ 299 keV | 0.8359 @ 299.0 keV |
+## Running the programs
 
-Agreement is better than 0.01 %. (With the paper's standard balance — Svensson
-bremsstrahlung, R(x), classical α→e, optimized f_B — the repo gives TB 0.967,
-Wang 0.805, NS 0.779; the difference is the ledger of Table 2 / Fig. 2.)
-
-**Combinatorial boundary study (4.2×10⁶ samples, Wang, strict Rider accounting):**
-**0 positive net-power samples** (best sample P_net/P_fus = −0.96), the same
-conclusion as the repo's Sobol scan and global optimization (strict maximum
-P_net/P_brems = −0.211). The best-case margins are not directly comparable: the two
-scans normalize differently (P_fus vs P_brems) and use different lever ranges and
-bookkeeping; only the null result is compared.
-
-**Pulsed 0-D (transient Tₑ < Tᵢ, n_e = 10²⁶ m⁻³ scenario):** cycle-integrated gain
-**G < 1 for every τ_E**, including the perfect-confinement limit (τ_E = 10⁹ s):
-max G = 0.24 with no alpha heating, and 0.67 even when **all** alpha power is
-credited to the ions.
-
-**Spatial 1-D (radial):** boundary transport exceeds volume-integrated fusion by
-**1× to ~10⁴×** across the radius/χ scan, and bremsstrahlung alone is **1.32× fusion**,
-so the decoupled profile is sub-marginal even at χ → 0.
-
-## Reproduce
-
-```
-python p11b_independent_validation.py > p11b_results.json
+```bash
+python second_implementation.py > second_implementation.json
+python steady_burn.py > steady_burn.json
+python proton_distribution.py > proton_distribution.json
 ```
 
-Requires numpy and scipy only. Runtime is dominated by the 4.2×10⁶-sample
-combinatorial scan and the pulsed ODE integrations (order minutes).
+In Windows PowerShell, run these commands with `cmd /c "..."`, because its `>` changes the encoding.
